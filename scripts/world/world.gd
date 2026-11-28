@@ -7,7 +7,7 @@ const VIEW_SIZE := Vector2(960.0, 540.0)
 const CENTER := Vector2(480.0, 270.0)
 const SEGMENTS := 112
 const DETAIL_SEED := 22062026
-const WATER_REDRAW_INTERVAL := 0.08
+const WATER_REDRAW_INTERVAL := 0.05
 const AMBIENCE_SAMPLE_RATE := 22050
 const AMBIENCE_DURATION := 6.0
 
@@ -266,12 +266,12 @@ func _setup_ambience() -> void:
 	for i in range(sample_count):
 		var t := float(i) / float(AMBIENCE_SAMPLE_RATE)
 		# Soft layered surf and wind tones, deliberately kept quiet.
-		var surf := sin(TAU * 0.35 * t) * 0.12
-		surf += sin(TAU * 0.70 * t + 0.8) * 0.055
-		surf += sin(TAU * 1.40 * t + 1.7) * 0.025
-		var wind := sin(TAU * 0.11 * t + 0.4) * 0.045
-		wind += sin(TAU * 0.17 * t + 2.1) * 0.025
-		var gentle_rustle := sin(TAU * 2.8 * t) * sin(TAU * 0.09 * t) * 0.018
+		var surf := sin(TAU * (2.0 / 6.0) * t) * 0.12
+		surf += sin(TAU * (4.0 / 6.0) * t + 0.8) * 0.055
+		surf += sin(TAU * (8.0 / 6.0) * t + 1.7) * 0.025
+		var wind := sin(TAU * (1.0 / 6.0) * t + 0.4) * 0.045
+		wind += sin(TAU * (3.0 / 6.0) * t + 2.1) * 0.025
+		var gentle_rustle := sin(TAU * 18.0 / 6.0 * t) * sin(TAU * (1.0 / 6.0) * t) * 0.018
 		var sample := clampf(surf + wind + gentle_rustle, -0.35, 0.35)
 		pcm.encode_s16(i * 2, int(sample * 32767.0))
 
