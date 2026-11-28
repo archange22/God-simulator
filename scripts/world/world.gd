@@ -7,7 +7,9 @@ const VIEW_SIZE := Vector2(960.0, 540.0)
 const CENTER := Vector2(480.0, 270.0)
 const SEGMENTS := 112
 const DETAIL_SEED := 22062026
-const WATER_REDRAW_INTERVAL := 0.18
+const WATER_REDRAW_INTERVAL := 0.08
+const AMBIENCE_SAMPLE_RATE := 22050
+const AMBIENCE_DURATION := 6.0
 
 var island_outline := PackedVector2Array()
 var beach_details: Array[Vector2] = []
@@ -16,11 +18,13 @@ var dry_grass_details: Array[Vector2] = []
 var wave_details: Array[Vector2] = []
 var water_time := 0.0
 var redraw_accumulator := 0.0
+var ambience_player: AudioStreamPlayer
 
 
 func _ready() -> void:
 	_build_island_outline()
 	_build_decoration()
+	_setup_ambience()
 	queue_redraw()
 
 
@@ -195,10 +199,13 @@ func _draw_trees() -> void:
 		Vector2(600, 350), Vector2(405, 205)
 	]
 	for i in range(tree_positions.size()):
-		_draw_tree(tree_positions[i], i % 3)
+		var phase := water_time * (1.15 + float(i % 4) * 0.09) + float(i) * 1.73
+		var sway := sin(phase) * (1.1 + float(i % 3) * 0.25)
+		_draw_tree(tree_positions[i], i % 3, sway)
 
 
-func _draw_tree(pos: Vector2, variant: int) -> void:
+func _draw_tree(pos: Vector2, variant: int, sway: float) -> void:
+	# The trunk and ground shadow stay fixed; separate crown layers drift in the wind.
 	_draw_ellipse(pos + Vector2(9, 21), Vector2(15, 6), Color("#34583b"))
 	draw_rect(Rect2(pos + Vector2(6, 12), Vector2(6, 12)), Color("#765033"))
 	var canopy_color := Color("#286344")
@@ -206,11 +213,12 @@ func _draw_tree(pos: Vector2, variant: int) -> void:
 		canopy_color = Color("#34734a")
 	elif variant == 2:
 		canopy_color = Color("#3d8050")
-	draw_rect(Rect2(pos + Vector2(0, 6), Vector2(19, 13)), canopy_color)
-	draw_rect(Rect2(pos + Vector2(4, 1), Vector2(13, 18)), canopy_color)
-	draw_rect(Rect2(pos + Vector2(4, 4), Vector2(6, 6)), Color("#83b968"))
-	draw_rect(Rect2(pos + Vector2(13, 10), Vector2(4, 5)), Color("#24583c"))
-	draw_rect(Rect2(pos + Vector2(2, 15), Vector2(5, 3)), canopy_color.lightened(0.08))
+
+	draw_rect(Rect2(pos + Vector2(sway * 0.45, 6), Vector2(19, 13)), canopy_color)
+	draw_rect(Rect2(pos + Vector2(4.0 + sway, 1), Vector2(13, 18)), canopy_color)
+	draw_rect(Rect2(pos + Vector2(4.0 + sway * 1.2, 4), Vector2(6, 6)), Color("#83b968"))
+	draw_rect(Rect2(pos + Vector2(13.0 + sway * 0.8, 10), Vector2(4, 5)), Color("#24583c"))
+	draw_rect(Rect2(pos + Vector2(2.0 + sway * 0.5, 15), Vector2(5, 3)), canopy_color.lightened(0.08))
 
 
 func _draw_bushes() -> void:
@@ -246,3 +254,38 @@ func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
 		var angle := TAU * float(i) / 24.0
 		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
 	draw_colored_polygon(points, color)
+
+
+func _setup_ambience() -> void:
+	# A small generated looping ambience avoids external audio files and network access.
+	var stream := AudioStreamWAV.new()
+	var sample_count := int(AMBIENCE_SAMPLE_RATE * AMBIENCE_DURATION)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+
+	for i in range(sample_count):
+		var t := float(i) / float(AMBIENCE_SAMPLE_RATE)
+		# Soft layered surf and wind tones, deliberately kept quiet.
+		var surf := sin(TAU * 0.35 * t) * 0.12
+		surf += sin(TAU * 0.70 * t + 0.8) * 0.055
+		surf += sin(TAU * 1.40 * t + 1.7) * 0.025
+		var wind := sin(TAU * 0.11 * t + 0.4) * 0.045
+		wind += sin(TAU * 0.17 * t + 2.1) * 0.025
+		var gentle_rustle := sin(TAU * 2.8 * t) * sin(TAU * 0.09 * t) * 0.018
+		var sample := clampf(surf + wind + gentle_rustle, -0.35, 0.35)
+		pcm.encode_s16(i * 2, int(sample * 32767.0))
+
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = AMBIENCE_SAMPLE_RATE
+	stream.stereo = false
+	stream.data = pcm
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = sample_count
+
+	ambience_player = AudioStreamPlayer.new()
+	ambience_player.name = "IslandAmbience"
+	ambience_player.stream = stream
+	ambience_player.volume_db = -17.0
+	add_child(ambience_player)
+	ambience_player.play()
