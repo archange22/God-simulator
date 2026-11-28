@@ -16,6 +16,8 @@ var beach_details: Array[Vector2] = []
 var grass_details: Array[Vector2] = []
 var dry_grass_details: Array[Vector2] = []
 var wave_details: Array[Vector2] = []
+var butterfly_details: Array[Vector2] = []
+var leaf_details: Array[Vector2] = []
 var water_time := 0.0
 var redraw_accumulator := 0.0
 var ambience_player: AudioStreamPlayer
@@ -54,6 +56,8 @@ func _build_decoration() -> void:
 	grass_details.clear()
 	dry_grass_details.clear()
 	wave_details.clear()
+	butterfly_details.clear()
+	leaf_details.clear()
 
 	for i in range(175):
 		var angle := rng.randf_range(0.0, TAU)
@@ -77,6 +81,11 @@ func _build_decoration() -> void:
 
 	for i in range(42):
 		wave_details.append(Vector2(rng.randf_range(0.0, 960.0), rng.randf_range(12.0, 528.0)))
+
+	for i in range(9):
+		butterfly_details.append(Vector2(rng.randf_range(350.0, 620.0), rng.randf_range(175.0, 365.0)))
+	for i in range(7):
+		leaf_details.append(Vector2(rng.randf_range(320.0, 640.0), rng.randf_range(150.0, 370.0)))
 
 
 func _scaled_outline(scale_x: float, scale_y: float) -> PackedVector2Array:
@@ -105,6 +114,10 @@ func _draw() -> void:
 	_draw_trees()
 	_draw_bushes()
 	_draw_small_rocks()
+	_draw_shore_foam()
+	_draw_birds()
+	_draw_butterflies()
+	_draw_falling_leaves()
 
 
 func _draw_ocean() -> void:
@@ -248,6 +261,50 @@ func _draw_small_rocks() -> void:
 		draw_rect(Rect2(pos + Vector2(1, 0), Vector2(5, 2)), Color("#c4c3a5"))
 
 
+func _draw_shore_foam() -> void:
+	# Tiny moving foam marks follow the outer edge without expensive particles.
+	for i in range(18):
+		var angle := TAU * float(i) / 18.0
+		var pulse := sin(water_time * 1.7 + float(i) * 1.9) * 2.0
+		var radius := 1.015 + pulse * 0.001
+		var p := CENTER + Vector2(cos(angle) * 252.0 * radius, sin(angle) * 181.0 * radius)
+		var foam_color := Color("#f4e4bd")
+		foam_color.a = 0.48 + 0.22 * sin(water_time * 2.0 + float(i))
+		draw_rect(Rect2(p, Vector2(5.0, 2.0)), foam_color)
+
+
+func _draw_birds() -> void:
+	# Small distant silhouettes cross the open sky and ocean at different speeds.
+	for i in range(4):
+		var x := fposmod(80.0 + float(i) * 245.0 + water_time * (15.0 + float(i) * 3.0), 1080.0) - 40.0
+		var y := 62.0 + float(i % 3) * 27.0 + sin(water_time * 1.3 + float(i) * 2.0) * 5.0
+		var flap := sin(water_time * 7.0 + float(i) * 1.7) * 3.0
+		var bird_color := Color("#183e4c")
+		draw_line(Vector2(x - 6.0, y + flap), Vector2(x, y), bird_color, 2.0)
+		draw_line(Vector2(x, y), Vector2(x + 6.0, y + flap), bird_color, 2.0)
+
+
+func _draw_butterflies() -> void:
+	for i in range(butterfly_details.size()):
+		var base: Vector2 = butterfly_details[i]
+		var x := base.x + sin(water_time * (0.8 + float(i % 3) * 0.12) + float(i)) * 13.0
+		var y := base.y + cos(water_time * 1.1 + float(i) * 1.6) * 9.0
+		var flap := 1.0 + absf(sin(water_time * 10.0 + float(i))) * 2.0
+		var wing_color := Color("#e8b85f") if i % 2 == 0 else Color("#d98b75")
+		draw_rect(Rect2(Vector2(x - 3.0, y - flap, 3.0, 3.0)), wing_color)
+		draw_rect(Rect2(Vector2(x + 1.0, y - flap, 3.0, 3.0)), wing_color)
+		draw_rect(Rect2(Vector2(x, y - 1.0), Vector2(2.0, 5.0)), Color("#493d32"))
+
+
+func _draw_falling_leaves() -> void:
+	for i in range(leaf_details.size()):
+		var base: Vector2 = leaf_details[i]
+		var fall := fposmod(water_time * (10.0 + float(i % 3) * 2.0) + float(i) * 29.0, 72.0)
+		var x := base.x + sin(water_time * 2.2 + float(i)) * 8.0
+		var y := base.y + fall
+		draw_rect(Rect2(Vector2(x, y), Vector2(3.0, 2.0)), Color("#b6a34f"))
+
+
 func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
 	var points := PackedVector2Array()
 	for i in range(24):
@@ -272,7 +329,11 @@ func _setup_ambience() -> void:
 		var wind := sin(TAU * (1.0 / 6.0) * t + 0.4) * 0.045
 		wind += sin(TAU * (3.0 / 6.0) * t + 2.1) * 0.025
 		var gentle_rustle := sin(TAU * 18.0 / 6.0 * t) * sin(TAU * (1.0 / 6.0) * t) * 0.018
-		var sample := clampf(surf + wind + gentle_rustle, -0.35, 0.35)
+		# High, quiet periodic tones suggest distant birds and insects; all loops align to six seconds.
+		var bird_calls := sin(TAU * 660.0 * t) * 0.012 * maxf(0.0, sin(TAU * (2.0 / 6.0) * t))
+		bird_calls += sin(TAU * 880.0 * t + 0.5) * 0.008 * maxf(0.0, sin(TAU * (1.0 / 6.0) * t + 1.0))
+		var insect_tone := sin(TAU * 1320.0 * t) * 0.004 * (0.5 + 0.5 * sin(TAU * (1.0 / 6.0) * t))
+		var sample := clampf(surf + wind + gentle_rustle + bird_calls + insect_tone, -0.35, 0.35)
 		pcm.encode_s16(i * 2, int(sample * 32767.0))
 
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
