@@ -4,30 +4,34 @@ Pixel-art 2D god simulation for Android and PC, built with Godot 4.
 
 ## Current milestone — Island foundation
 
-The first scene draws a small tropical island using Godot's built-in 2D drawing API. It does not require external art assets or network access.
+The first scene is a procedural tropical island drawn with Godot's built-in 2D drawing API. No external art assets or network access are required.
 
-Current features:
-- Layered ocean, shallow-water reef, beach and grass
-- Irregular shoreline with a soft island shadow
-- Deterministic sand, grass, tree and rock placement
-- Lightweight water movement, redrawn at a limited update rate
-- Compatibility renderer intended to support modest Android devices
+Current scene features:
+- Landscape-first composition (960×540 logical viewport)
+- Mobile orientation explicitly set to landscape
+- Larger irregular island with layered shoreline, beach, grass and soft ground shadow
+- Shallow-water reef, color variation and slowly moving surface highlights
+- Deterministic vegetation, rocks, bushes and sand details
+- Patches of poor, dry soil with sparse dry grass and small cracks
+- Decorations generated once from a fixed seed to avoid random changes on every redraw
+- Water animation updated at a limited interval to reduce unnecessary drawing work
 
 ## Open and run
 
 1. Install Godot 4.3 or a compatible newer Godot 4 release.
 2. Download this repository as a ZIP and extract it.
 3. In Godot, import the extracted folder containing `project.godot`.
-4. Open the project and press Run Project (F6/F5 depending on the editor layout).
+4. Open the project and run the main scene.
 
 The main scene is `scenes/world/world.tscn`.
 
 ## Android notes
 
-- The project uses a 960×540 logical viewport and canvas-item stretching.
-- The prototype is designed for landscape presentation.
-- This repository is source code, not yet a signed Android APK.
-- The project must still be run in Godot on a real Android device to verify touch-device rendering, screen fitting and performance.
+- The game is configured for landscape orientation.
+- The logical viewport is 960×540 with canvas-item stretching and aspect preservation.
+- The Compatibility renderer is selected for broad device support.
+- This repository contains source code, not a signed Android APK.
+- Runtime appearance, orientation behavior and performance still need to be checked on a real Android device.
 
 ## Development roadmap
 
