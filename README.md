@@ -4,7 +4,7 @@ Pixel-art 2D god simulation for Android and PC, built with Godot 4.
 
 ## Current milestone — Island foundation
 
-The first scene is a procedural tropical island drawn with Godot's built-in 2D drawing API. No external art assets or network access are required.
+The first scene is a procedural tropical island drawn with Godot's built-in 2D drawing API. No external art assets, audio files or network access are required.
 
 Current scene features:
 - Landscape-first composition (960×540 logical viewport)
@@ -13,8 +13,10 @@ Current scene features:
 - Shallow-water reef, color variation and slowly moving surface highlights
 - Deterministic vegetation, rocks, bushes and sand details
 - Patches of poor, dry soil with sparse dry grass and small cracks
-- Decorations generated once from a fixed seed to avoid random changes on every redraw
-- Water animation updated at a limited interval to reduce unnecessary drawing work
+- Tree crowns sway gently while trunks and shadows remain anchored
+- Generated looping island ambience with soft surf and wind tones
+- Decorations generated once from a fixed seed
+- Water and foliage animation redrawn at a limited interval to reduce unnecessary work
 
 ## Open and run
 
@@ -30,8 +32,9 @@ The main scene is `scenes/world/world.tscn`.
 - The game is configured for landscape orientation.
 - The logical viewport is 960×540 with canvas-item stretching and aspect preservation.
 - The Compatibility renderer is selected for broad device support.
+- Ambient audio is generated in GDScript at runtime; no audio download is required.
 - This repository contains source code, not a signed Android APK.
-- Runtime appearance, orientation behavior and performance still need to be checked on a real Android device.
+- Runtime appearance, sound playback, orientation behavior and performance still need to be checked on a real Android device.
 
 ## Development roadmap
 
