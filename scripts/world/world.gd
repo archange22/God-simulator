@@ -39,7 +39,7 @@ func _build_island_outline() -> void:
 		wobble += 0.045 * sin(angle * 3.0 + 0.6)
 		wobble += 0.025 * sin(angle * 7.0 - 1.1)
 		wobble += 0.012 * cos(angle * 11.0)
-		island_outline.append(CENTER + Vector2(cos(angle) * 205.0 * wobble, sin(angle) * 148.0 * wobble))
+		island_outline.append(CENTER + Vector2(cos(angle) * 225.0 * wobble, sin(angle) * 162.0 * wobble))
 
 
 func _build_decoration() -> void:
@@ -52,12 +52,12 @@ func _build_decoration() -> void:
 	for i in range(125):
 		var angle := rng.randf_range(0.0, TAU)
 		var radius := rng.randf_range(0.865, 0.935)
-		beach_details.append(CENTER + Vector2(cos(angle) * 205.0 * radius, sin(angle) * 148.0 * radius))
+		beach_details.append(CENTER + Vector2(cos(angle) * 225.0 * radius, sin(angle) * 162.0 * radius))
 
 	for i in range(230):
 		var angle := rng.randf_range(0.0, TAU)
 		var radius := sqrt(rng.randf()) * 0.75
-		grass_details.append(CENTER + Vector2(cos(angle) * 164.0 * radius, sin(angle) * 118.0 * radius))
+		grass_details.append(CENTER + Vector2(cos(angle) * 180.0 * radius, sin(angle) * 130.0 * radius))
 
 	for i in range(34):
 		wave_details.append(Vector2(rng.randf_range(18.0, 930.0), rng.randf_range(18.0, 520.0)))
@@ -106,8 +106,8 @@ func _draw_ocean() -> void:
 
 
 func _draw_reef() -> void:
-	_draw_ellipse(Vector2(480.0, 270.0), Vector2(250.0, 184.0), Color("#287b78"))
-	_draw_ellipse(Vector2(480.0, 270.0), Vector2(237.0, 173.0), Color("#2c8580"))
+	_draw_ellipse(Vector2(480.0, 270.0), Vector2(270.0, 198.0), Color("#287b78"))
+	_draw_ellipse(Vector2(480.0, 270.0), Vector2(255.0, 187.0), Color("#2c8580"))
 
 
 func _draw_island() -> void:
