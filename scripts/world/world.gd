@@ -1,17 +1,18 @@
 extends Node2D
 
-## Procedural island prototype. All decoration is generated once so redraws stay deterministic.
-## Uses primitive drawing only: no external textures or runtime downloads.
+## Lightweight procedural island scene. Decorations are generated once from a fixed seed.
+## Landscape composition: 960x540 logical pixels, with no external assets.
 
 const VIEW_SIZE := Vector2(960.0, 540.0)
 const CENTER := Vector2(480.0, 270.0)
-const SEGMENTS := 96
+const SEGMENTS := 112
 const DETAIL_SEED := 22062026
-const WATER_REDRAW_INTERVAL := 0.16
+const WATER_REDRAW_INTERVAL := 0.18
 
 var island_outline := PackedVector2Array()
 var beach_details: Array[Vector2] = []
 var grass_details: Array[Vector2] = []
+var dry_grass_details: Array[Vector2] = []
 var wave_details: Array[Vector2] = []
 var water_time := 0.0
 var redraw_accumulator := 0.0
@@ -36,10 +37,10 @@ func _build_island_outline() -> void:
 	for i in range(SEGMENTS):
 		var angle := TAU * float(i) / float(SEGMENTS)
 		var wobble := 1.0
-		wobble += 0.045 * sin(angle * 3.0 + 0.6)
-		wobble += 0.025 * sin(angle * 7.0 - 1.1)
-		wobble += 0.012 * cos(angle * 11.0)
-		island_outline.append(CENTER + Vector2(cos(angle) * 225.0 * wobble, sin(angle) * 162.0 * wobble))
+		wobble += 0.050 * sin(angle * 3.0 + 0.6)
+		wobble += 0.030 * sin(angle * 7.0 - 1.1)
+		wobble += 0.014 * cos(angle * 11.0)
+		island_outline.append(CENTER + Vector2(cos(angle) * 252.0 * wobble, sin(angle) * 181.0 * wobble))
 
 
 func _build_decoration() -> void:
@@ -47,20 +48,31 @@ func _build_decoration() -> void:
 	rng.seed = DETAIL_SEED
 	beach_details.clear()
 	grass_details.clear()
+	dry_grass_details.clear()
 	wave_details.clear()
 
-	for i in range(125):
+	for i in range(175):
 		var angle := rng.randf_range(0.0, TAU)
-		var radius := rng.randf_range(0.865, 0.935)
-		beach_details.append(CENTER + Vector2(cos(angle) * 225.0 * radius, sin(angle) * 162.0 * radius))
+		var radius := rng.randf_range(0.865, 0.945)
+		beach_details.append(CENTER + Vector2(cos(angle) * 252.0 * radius, sin(angle) * 181.0 * radius))
 
-	for i in range(230):
+	for i in range(340):
 		var angle := rng.randf_range(0.0, TAU)
-		var radius := sqrt(rng.randf()) * 0.75
-		grass_details.append(CENTER + Vector2(cos(angle) * 180.0 * radius, sin(angle) * 130.0 * radius))
+		var radius := sqrt(rng.randf()) * 0.77
+		grass_details.append(CENTER + Vector2(cos(angle) * 205.0 * radius, sin(angle) * 148.0 * radius))
 
+	# Sparse dry tufts are concentrated around the poor-soil clearings.
+	for i in range(48):
+		var angle := rng.randf_range(0.0, TAU)
+		var radius := rng.randf_range(0.0, 1.0)
+		dry_grass_details.append(Vector2(405.0 + cos(angle) * 54.0 * radius, 260.0 + sin(angle) * 27.0 * radius))
 	for i in range(34):
-		wave_details.append(Vector2(rng.randf_range(18.0, 930.0), rng.randf_range(18.0, 520.0)))
+		var angle := rng.randf_range(0.0, TAU)
+		var radius := rng.randf_range(0.0, 1.0)
+		dry_grass_details.append(Vector2(565.0 + cos(angle) * 43.0 * radius, 320.0 + sin(angle) * 22.0 * radius))
+
+	for i in range(42):
+		wave_details.append(Vector2(rng.randf_range(0.0, 960.0), rng.randf_range(12.0, 528.0)))
 
 
 func _scaled_outline(scale_x: float, scale_y: float) -> PackedVector2Array:
@@ -84,111 +96,153 @@ func _draw() -> void:
 	_draw_reef()
 	_draw_island()
 	_draw_beach_details()
+	_draw_poor_soil()
 	_draw_grass_details()
 	_draw_trees()
+	_draw_bushes()
 	_draw_small_rocks()
 
 
 func _draw_ocean() -> void:
-	draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color("#205f78"))
-	# Broad, quiet color bands give the water depth without expensive effects.
-	draw_rect(Rect2(Vector2(0, 0), Vector2(960, 115)), Color("#246b83"))
-	draw_rect(Rect2(Vector2(0, 390), Vector2(960, 150)), Color("#1c566f"))
+	draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color("#205b75"))
+	draw_rect(Rect2(Vector2(0, 0), Vector2(960, 125)), Color("#246b83"))
+	draw_rect(Rect2(Vector2(0, 400), Vector2(960, 140)), Color("#194f68"))
+
 	for i in range(wave_details.size()):
 		var base: Vector2 = wave_details[i]
-		var drift := fposmod(base.x + water_time * (8.0 + float(i % 4) * 2.0), 1000.0) - 20.0
-		var wave_color := Color("#39869a") if i % 3 == 0 else Color("#2d788e")
-		draw_rect(Rect2(Vector2(drift, base.y), Vector2(18.0, 3.0)), wave_color)
-		draw_rect(Rect2(Vector2(drift + 5.0, base.y + 4.0), Vector2(10.0, 2.0)), wave_color.darkened(0.10))
-	_draw_ellipse(Vector2(112.0, 132.0), Vector2(13.0, 5.0), Color("#174d65"))
-	_draw_ellipse(Vector2(830.0, 390.0), Vector2(17.0, 6.0), Color("#174d65"))
-	_draw_ellipse(Vector2(755.0, 92.0), Vector2(9.0, 4.0), Color("#174d65"))
+		var speed := 6.0 + float(i % 5) * 2.0
+		var drift := fposmod(base.x + water_time * speed, 1000.0) - 20.0
+		var wave_color := Color("#438da0") if i % 4 == 0 else Color("#2d788e")
+		draw_rect(Rect2(Vector2(drift, base.y), Vector2(20.0, 3.0)), wave_color)
+		draw_rect(Rect2(Vector2(drift + 6.0, base.y + 4.0), Vector2(10.0, 2.0)), wave_color.darkened(0.12))
+
+	_draw_ellipse(Vector2(95.0, 125.0), Vector2(17.0, 6.0), Color("#174d65"))
+	_draw_ellipse(Vector2(855.0, 390.0), Vector2(21.0, 7.0), Color("#174d65"))
+	_draw_ellipse(Vector2(770.0, 75.0), Vector2(11.0, 4.0), Color("#174d65"))
 
 
 func _draw_reef() -> void:
-	_draw_ellipse(Vector2(480.0, 270.0), Vector2(270.0, 198.0), Color("#287b78"))
-	_draw_ellipse(Vector2(480.0, 270.0), Vector2(255.0, 187.0), Color("#2c8580"))
+	_draw_ellipse(CENTER, Vector2(300.0, 218.0), Color("#287b78"))
+	_draw_ellipse(CENTER, Vector2(286.0, 207.0), Color("#2e8980"))
+	_draw_ellipse(Vector2(480.0, 270.0), Vector2(270.0, 194.0), Color("#36958a"))
 
 
 func _draw_island() -> void:
 	var shadow := _scaled_outline(1.045, 1.075)
 	for i in range(shadow.size()):
-		shadow[i] += Vector2(0.0, 9.0)
+		shadow[i] += Vector2(0.0, 10.0)
 	draw_colored_polygon(shadow, Color("#123f4b"))
 
 	var shore := _scaled_outline(1.0, 1.0)
-	draw_colored_polygon(shore, Color("#b9955f"))
-	_closed_line(shore, Color("#f0d49a"), 5.0)
-	draw_colored_polygon(_scaled_outline(0.965, 0.955), Color("#d8b879"))
-	draw_colored_polygon(_scaled_outline(0.925, 0.90), Color("#efd49a"))
+	draw_colored_polygon(shore, Color("#b18b58"))
+	_closed_line(shore, Color("#f2d9a2"), 5.0)
+	draw_colored_polygon(_scaled_outline(0.975, 0.965), Color("#d2ae72"))
+	draw_colored_polygon(_scaled_outline(0.935, 0.915), Color("#efd39a"))
 
-	var grass_edge := _scaled_outline(0.865, 0.855)
-	draw_colored_polygon(grass_edge, Color("#386b43"))
-	_closed_line(grass_edge, Color("#315f3d"), 3.0)
-	draw_colored_polygon(_scaled_outline(0.835, 0.825), Color("#54894a"))
-	draw_colored_polygon(_scaled_outline(0.775, 0.755), Color("#609650"))
+	var grass_edge := _scaled_outline(0.875, 0.865)
+	draw_colored_polygon(grass_edge, Color("#315e3d"))
+	_closed_line(grass_edge, Color("#294f37"), 3.0)
+	draw_colored_polygon(_scaled_outline(0.845, 0.835), Color("#4d8248"))
+	draw_colored_polygon(_scaled_outline(0.785, 0.775), Color("#639653"))
+	# Slightly darker interior gives the ground a natural color variation.
+	draw_colored_polygon(_scaled_outline(0.68, 0.67), Color("#5b8b4d"))
 
 
 func _draw_beach_details() -> void:
 	for i in range(beach_details.size()):
 		var pos: Vector2 = beach_details[i]
-		var sand_color := Color("#f2d99f") if i % 4 == 0 else Color("#c8a66d")
+		var sand_color := Color("#f6dfaa") if i % 4 == 0 else Color("#c7a36b")
 		draw_rect(Rect2(pos, Vector2(3.0, 2.0)), sand_color)
 		if i % 7 == 0:
 			draw_rect(Rect2(pos + Vector2(4.0, 2.0), Vector2(2.0, 2.0)), Color("#e5c88d"))
 
 
+func _draw_poor_soil() -> void:
+	# Dry, compacted earth patches break up the fertile green ground.
+	_draw_ellipse(Vector2(405.0, 260.0), Vector2(57.0, 29.0), Color("#806b4b"))
+	_draw_ellipse(Vector2(405.0, 257.0), Vector2(49.0, 22.0), Color("#9b8055"))
+	_draw_ellipse(Vector2(565.0, 320.0), Vector2(47.0, 25.0), Color("#806b4b"))
+	_draw_ellipse(Vector2(565.0, 317.0), Vector2(40.0, 19.0), Color("#a58a5b"))
+	_draw_ellipse(Vector2(500.0, 205.0), Vector2(28.0, 13.0), Color("#9a8055"))
+
+	# Small cracks and stones are intentionally sparse.
+	draw_line(Vector2(382, 258), Vector2(391, 254), Color("#6c593f"), 2.0)
+	draw_line(Vector2(391, 254), Vector2(397, 258), Color("#6c593f"), 2.0)
+	draw_line(Vector2(420, 267), Vector2(429, 263), Color("#6c593f"), 2.0)
+	draw_line(Vector2(548, 318), Vector2(557, 314), Color("#705b40"), 2.0)
+	draw_line(Vector2(557, 314), Vector2(564, 318), Color("#705b40"), 2.0)
+	for pos in dry_grass_details:
+		draw_rect(Rect2(pos, Vector2(2.0, 5.0)), Color("#b7a06a"))
+		draw_rect(Rect2(pos + Vector2(2.0, 1.0), Vector2(2.0, 4.0)), Color("#8e8950"))
+
+
 func _draw_grass_details() -> void:
 	for i in range(grass_details.size()):
 		var pos: Vector2 = grass_details[i]
-		var color := Color("#78a95b") if i % 4 == 0 else Color("#477b43")
+		var color := Color("#82ae60") if i % 5 == 0 else Color("#477b43")
 		draw_rect(Rect2(pos, Vector2(3.0, 3.0)), color)
-		if i % 11 == 0:
-			draw_rect(Rect2(pos + Vector2(3.0, -2.0), Vector2(2.0, 2.0)), Color("#9bbd68"))
+		if i % 13 == 0:
+			draw_rect(Rect2(pos + Vector2(3.0, -2.0), Vector2(2.0, 2.0)), Color("#a3bf6c"))
 
 
 func _draw_trees() -> void:
 	var tree_positions: Array[Vector2] = [
-		Vector2(390, 190), Vector2(430, 165), Vector2(520, 175),
-		Vector2(570, 220), Vector2(355, 275), Vector2(600, 295),
-		Vector2(455, 340), Vector2(535, 350), Vector2(325, 225),
-		Vector2(640, 255), Vector2(405, 365), Vector2(485, 215),
-		Vector2(555, 285), Vector2(370, 325)
+		Vector2(365, 190), Vector2(430, 155), Vector2(520, 165),
+		Vector2(590, 205), Vector2(330, 275), Vector2(620, 285),
+		Vector2(455, 365), Vector2(535, 365), Vector2(300, 225),
+		Vector2(655, 245), Vector2(390, 385), Vector2(485, 220),
+		Vector2(555, 285), Vector2(355, 330), Vector2(470, 305),
+		Vector2(600, 350), Vector2(405, 205)
 	]
 	for i in range(tree_positions.size()):
 		_draw_tree(tree_positions[i], i % 3)
 
 
 func _draw_tree(pos: Vector2, variant: int) -> void:
-	# Ground shadow, trunk and layered canopy create a readable top-down sprite.
-	_draw_ellipse(pos + Vector2(8, 20), Vector2(13, 5), Color("#345c3e"))
-	draw_rect(Rect2(pos + Vector2(6, 12), Vector2(5, 11)), Color("#765033"))
+	_draw_ellipse(pos + Vector2(9, 21), Vector2(15, 6), Color("#34583b"))
+	draw_rect(Rect2(pos + Vector2(6, 12), Vector2(6, 12)), Color("#765033"))
 	var canopy_color := Color("#286344")
 	if variant == 1:
 		canopy_color = Color("#34734a")
 	elif variant == 2:
 		canopy_color = Color("#3d8050")
-	draw_rect(Rect2(pos + Vector2(1, 5), Vector2(17, 12)), canopy_color)
-	draw_rect(Rect2(pos + Vector2(4, 1), Vector2(11, 16)), canopy_color)
-	draw_rect(Rect2(pos + Vector2(4, 4), Vector2(5, 5)), Color("#78ad60"))
-	draw_rect(Rect2(pos + Vector2(12, 10), Vector2(4, 4)), Color("#24583c"))
+	draw_rect(Rect2(pos + Vector2(0, 6), Vector2(19, 13)), canopy_color)
+	draw_rect(Rect2(pos + Vector2(4, 1), Vector2(13, 18)), canopy_color)
+	draw_rect(Rect2(pos + Vector2(4, 4), Vector2(6, 6)), Color("#83b968"))
+	draw_rect(Rect2(pos + Vector2(13, 10), Vector2(4, 5)), Color("#24583c"))
+	draw_rect(Rect2(pos + Vector2(2, 15), Vector2(5, 3)), canopy_color.lightened(0.08))
+
+
+func _draw_bushes() -> void:
+	var bushes: Array[Vector2] = [
+		Vector2(345, 245), Vector2(570, 180), Vector2(625, 320),
+		Vector2(440, 330), Vector2(520, 385), Vector2(385, 300),
+		Vector2(585, 250), Vector2(465, 180)
+	]
+	for i in range(bushes.size()):
+		var p: Vector2 = bushes[i]
+		var bush_color := Color("#3b7544") if i % 2 == 0 else Color("#477f49")
+		draw_rect(Rect2(p, Vector2(10, 7)), bush_color)
+		draw_rect(Rect2(p + Vector2(3, -3), Vector2(7, 8)), bush_color)
+		draw_rect(Rect2(p + Vector2(2, 0), Vector2(3, 2)), Color("#83ad5d"))
 
 
 func _draw_small_rocks() -> void:
 	var rocks: Array[Vector2] = [
-		Vector2(285, 300), Vector2(675, 205), Vector2(490, 390),
-		Vector2(360, 155), Vector2(620, 335), Vector2(300, 245),
-		Vector2(555, 145), Vector2(445, 295), Vector2(650, 285)
+		Vector2(285, 300), Vector2(690, 205), Vector2(490, 405),
+		Vector2(350, 155), Vector2(650, 350), Vector2(295, 245),
+		Vector2(555, 145), Vector2(445, 295), Vector2(670, 285),
+		Vector2(515, 390), Vector2(370, 355), Vector2(600, 175)
 	]
 	for pos in rocks:
-		draw_rect(Rect2(pos + Vector2(1, 3), Vector2(9, 5)), Color("#405b49"))
-		draw_rect(Rect2(pos, Vector2(8, 5)), Color("#929783"))
-		draw_rect(Rect2(pos + Vector2(1, 0), Vector2(4, 2)), Color("#c4c3a5"))
+		draw_rect(Rect2(pos + Vector2(1, 3), Vector2(10, 6)), Color("#405b49"))
+		draw_rect(Rect2(pos, Vector2(9, 6)), Color("#929783"))
+		draw_rect(Rect2(pos + Vector2(1, 0), Vector2(5, 2)), Color("#c4c3a5"))
 
 
 func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
 	var points := PackedVector2Array()
-	for i in range(20):
-		var angle := TAU * float(i) / 20.0
+	for i in range(24):
+		var angle := TAU * float(i) / 24.0
 		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
 	draw_colored_polygon(points, color)
