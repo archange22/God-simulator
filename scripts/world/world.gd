@@ -14,6 +14,7 @@ const AMBIENCE_SAMPLE_RATE := 22050
 const AMBIENCE_DURATION := 6.0
 const VillagerAgent = preload("res://scripts/characters/villager.gd")
 const PixelArtAtlas = preload("res://scripts/characters/pixel_art_atlas.gd")
+const TerrainTileAtlas = preload("res://scripts/world/terrain_tile_atlas.gd")
 const SocietySystem = preload("res://scripts/society/society_system.gd")
 const WorldHUD = preload("res://scripts/ui/world_hud.gd")
 
@@ -38,6 +39,7 @@ var redraw_accumulator := 0.0
 var simulation_accumulator := 0.0
 var hud_accumulator := 0.0
 var villager_atlas: Texture2D
+var terrain_atlas: Texture2D
 var ambience_player: AudioStreamPlayer
 var map_camera: Camera2D
 var hud: Control
@@ -59,6 +61,7 @@ func _ready() -> void:
 	_build_decoration()
 	_build_villagers()
 	villager_atlas = PixelArtAtlas.create_texture()
+	terrain_atlas = TerrainTileAtlas.create_texture()
 	society.assign_society(villagers)
 	settlements = society.create_settlements()
 	founding_chronicle = society.get_chronicle()
@@ -463,6 +466,7 @@ func _draw() -> void:
 	_draw_ocean()
 	_draw_continent()
 	_draw_biomes()
+	_draw_terrain_tiles()
 	_draw_lakes_and_river()
 	_draw_mountains()
 	_draw_grass_details()
@@ -568,6 +572,36 @@ func _draw_biomes() -> void:
 
 func _draw_region_label(position: Vector2, value: String, color: Color) -> void:
 	draw_string(ThemeDB.fallback_font, position, value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, color)
+
+
+func _draw_terrain_tiles() -> void:
+	# Render a deterministic 32px tile grid only inside the mainland and current view.
+	# The polygon map remains the geographic boundary; these tiles provide its surface.
+	if terrain_atlas == null:
+		return
+	var visible := _visible_world_rect(32.0).intersection(Rect2(Vector2.ZERO, WORLD_SIZE))
+	if visible.size.x <= 0.0 or visible.size.y <= 0.0:
+		return
+	var first_x := maxi(0, int(floor(visible.position.x / 32.0)))
+	var first_y := maxi(0, int(floor(visible.position.y / 32.0)))
+	var last_x := mini(int(ceil(WORLD_SIZE.x / 32.0)), int(ceil(visible.end.x / 32.0)))
+	var last_y := mini(int(ceil(WORLD_SIZE.y / 32.0)), int(ceil(visible.end.y / 32.0)))
+	for tile_y in range(first_y, last_y):
+		for tile_x in range(first_x, last_x):
+			var tile_position := Vector2(float(tile_x * 32), float(tile_y * 32))
+			var tile_center := tile_position + Vector2(16.0, 16.0)
+			if not _is_land_point(tile_center):
+				continue
+			var tile_index := 0
+			if _is_desert_point(tile_center):
+				tile_index = 2
+			elif Geometry2D.is_point_in_polygon(tile_center, marsh_region) or Geometry2D.is_point_in_polygon(tile_center, southern_marsh_region):
+				tile_index = 3
+			elif _is_forest_point(tile_center):
+				tile_index = 1
+			var source := Rect2(Vector2(tile_index * 32, 0), Vector2(32, 32))
+			var destination := Rect2(tile_position, Vector2(32, 32))
+			draw_texture_rect_region(terrain_atlas, destination, source, Color.WHITE, false, true)
 
 
 func _draw_lakes_and_river() -> void:
