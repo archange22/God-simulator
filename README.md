@@ -56,7 +56,7 @@ The main scene is `scenes/world/world.tscn`.
 
 - The game is configured for landscape orientation.
 - The logical viewport is 960×540; the world map is larger than the screen.
-- Drag with one finger to explore the map; pinch support depends on Android's gesture input delivery.
+- Drag with one finger to explore; use two fingers to pinch-zoom. Real-device touch testing is still required.
 - The Compatibility renderer is selected for broad device support.
 - Ambient audio is generated in GDScript at runtime.
 - This repository contains source code, not a signed Android APK.
