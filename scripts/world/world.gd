@@ -792,6 +792,12 @@ func _draw_settlements() -> void:
 			var angle := TAU * float(house_index) / 6.0
 			var offset := Vector2(cos(angle) * 31.0, sin(angle) * 23.0)
 			_draw_village_house(center + offset, house_color, race, house_index)
+		var building_offsets := [Vector2(56.0, -12.0), Vector2(-56.0, -12.0), Vector2(56.0, 34.0)]
+		var building_index := 0
+		for building_value in settlement.get("buildings", []):
+			if building_index < building_offsets.size():
+				_draw_village_building(center + building_offsets[building_index], str(building_value), house_color)
+			building_index += 1
 		draw_rect(Rect2(center + Vector2(-4.0, -55.0), Vector2(8.0, 8.0)), house_color)
 		draw_string(ThemeDB.fallback_font, center + Vector2(-52.0, -62.0), str(settlement["name"]), HORIZONTAL_ALIGNMENT_LEFT, 150.0, 18, Color("#fff0ca"))
 
@@ -851,6 +857,57 @@ func _draw_growing_plants(origin: Vector2, plant_count: int, spacing: float, pha
 			draw_rect(Rect2(plant_position + Vector2(1, -4), Vector2(2, 6)), leaf_color)
 			draw_rect(Rect2(plant_position + Vector2(-1, -2), Vector2(3, 3)), leaf_color.lightened(0.16))
 			draw_rect(Rect2(plant_position + Vector2(2, -2), Vector2(2, 3)), leaf_color.darkened(0.12))
+
+
+func _draw_village_building(position: Vector2, building_type: String, house_color: Color) -> void:
+	# Functional buildings have distinct silhouettes so village progress is readable.
+	_draw_ellipse(position + Vector2(14, 22), Vector2(21, 6), Color("#34583b"))
+	match building_type:
+		"farm":
+			# Barn and a small fenced crop patch.
+			draw_rect(Rect2(position + Vector2(3, 3), Vector2(23, 17)), Color("#b98b5a"))
+			var roof := PackedVector2Array([position + Vector2(0, 7), position + Vector2(14, -3), position + Vector2(29, 7)])
+			draw_colored_polygon(roof, Color("#8c5141"))
+			draw_rect(Rect2(position + Vector2(11, 11), Vector2(7, 9)), Color("#634632"))
+			for row in range(2):
+				draw_line(position + Vector2(31, 10 + row * 6), position + Vector2(43, 10 + row * 6), Color("#765b3d"), 2.0)
+				for crop in range(3):
+					draw_rect(Rect2(position + Vector2(33 + crop * 4, 6 + row * 6), Vector2(2, 4)), Color("#86aa54"))
+		"market":
+			# Open stall with striped canopy and visible goods.
+			draw_rect(Rect2(position + Vector2(4, 8), Vector2(26, 13)), Color("#8b6846"))
+			draw_line(position + Vector2(6, 8), position + Vector2(6, 23), Color("#ead8b5"), 2.0)
+			draw_line(position + Vector2(28, 8), position + Vector2(28, 23), Color("#ead8b5"), 2.0)
+			draw_rect(Rect2(position + Vector2(2, 2), Vector2(30, 7)), house_color)
+			for stripe in range(3):
+				draw_rect(Rect2(position + Vector2(4 + stripe * 9, 2), Vector2(4, 7)), Color("#ead8b5"))
+			draw_rect(Rect2(position + Vector2(10, 13), Vector2(5, 4)), Color("#d6b45e"))
+			draw_rect(Rect2(position + Vector2(19, 13), Vector2(6, 4)), Color("#9e6651"))
+		"forge":
+			# Stone forge with chimney and warm furnace opening.
+			draw_rect(Rect2(position + Vector2(4, 8), Vector2(26, 14)), Color("#777c75"))
+			draw_rect(Rect2(position + Vector2(7, 10), Vector2(20, 9)), Color("#a8aaa0"))
+			draw_rect(Rect2(position + Vector2(22, -5), Vector2(7, 14)), Color("#625b54"))
+			draw_rect(Rect2(position + Vector2(10, 14), Vector2(9, 8)), Color("#4b3931"))
+			draw_rect(Rect2(position + Vector2(12, 16), Vector2(5, 4)), Color("#e39a4d"))
+		"warehouse":
+			# Broad storage shed with crates outside.
+			draw_rect(Rect2(position + Vector2(3, 5), Vector2(28, 17)), Color("#b49a72"))
+			var storage_roof := PackedVector2Array([position + Vector2(0, 7), position + Vector2(17, -2), position + Vector2(34, 7)])
+			draw_colored_polygon(storage_roof, Color("#655b50"))
+			draw_rect(Rect2(position + Vector2(13, 12), Vector2(8, 10)), Color("#654632"))
+			draw_rect(Rect2(position + Vector2(34, 15), Vector2(7, 7)), Color("#987044"))
+			draw_line(position + Vector2(34, 18), position + Vector2(41, 18), Color("#d4b47b"), 1.0)
+		"workshop":
+			# Crafting shed with a workbench and tools.
+			draw_rect(Rect2(position + Vector2(4, 5), Vector2(26, 17)), Color("#c3a77c"))
+			var workshop_roof := PackedVector2Array([position + Vector2(1, 7), position + Vector2(17, -3), position + Vector2(33, 7)])
+			draw_colored_polygon(workshop_roof, house_color.darkened(0.25))
+			draw_rect(Rect2(position + Vector2(9, 14), Vector2(16, 4)), Color("#765239"))
+			draw_line(position + Vector2(13, 10), position + Vector2(13, 14), Color("#777c75"), 2.0)
+			_draw_ellipse(position + Vector2(29, 17), Vector2(3, 3), Color("#d5c18f"))
+		_:
+			draw_rect(Rect2(position + Vector2(4, 5), Vector2(26, 17)), house_color)
 
 
 func _draw_village_path(center: Vector2, house_count: int, race: String) -> void:
