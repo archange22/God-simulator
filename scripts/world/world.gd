@@ -41,7 +41,11 @@ var desert_rocks: Array[Vector2] = []
 var ocean_waves: Array[Vector2] = []
 var bird_origins: Array[Vector2] = []
 var resource_nodes: Array[Dictionary] = []
-var resource_nodes: Array[Dictionary] = []
+
+var simulation_paused := false
+var simulation_speed := 1.0
+var selected_settlement_index := 0
+var status_visible := true
 
 var water_time := 0.0
 var redraw_accumulator := 0.0
@@ -89,26 +93,28 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	# Advance a bounded fixed-step simulation independently from drawing.
-	simulation_accumulator += delta
-	var simulation_steps := 0
-	while simulation_accumulator >= SIMULATION_STEP and simulation_steps < MAX_SIMULATION_STEPS_PER_FRAME:
-		for villager in villagers:
-			var assignment := _get_villager_assignment(villager)
-			villager.advance(SIMULATION_STEP, _get_villager_bounds(villager), assignment)
-			society.resolve_villager_logistics(villager, resource_nodes, settlements)
-		_regenerate_resource_nodes(SIMULATION_STEP)
-		var new_residents: Array[Dictionary] = society.advance_society(villagers, SIMULATION_STEP, settlements)
-		for resident_data in new_residents:
-			var new_villager = VillagerAgent.new()
-			new_villager.setup(resident_data)
-			villagers.append(new_villager)
-			society.assign_new_villager(new_villager, villagers)
-		simulation_accumulator -= SIMULATION_STEP
-		simulation_steps += 1
-	if simulation_steps == MAX_SIMULATION_STEPS_PER_FRAME and simulation_accumulator >= SIMULATION_STEP:
-		# Drop excess whole steps after a severe stall, but preserve the fractional remainder.
-		simulation_accumulator = fposmod(simulation_accumulator, SIMULATION_STEP)
+	_handle_camera_keyboard(delta)
+	# Simulation speed affects the world simulation, not camera or interface responsiveness.
+	if not simulation_paused:
+		simulation_accumulator += delta * simulation_speed
+		var simulation_steps := 0
+		while simulation_accumulator >= SIMULATION_STEP and simulation_steps < MAX_SIMULATION_STEPS_PER_FRAME:
+			for villager in villagers:
+				var assignment := _get_villager_assignment(villager)
+				villager.advance(SIMULATION_STEP, _get_villager_bounds(villager), assignment)
+				society.resolve_villager_logistics(villager, resource_nodes, settlements)
+			_regenerate_resource_nodes(SIMULATION_STEP)
+			var new_residents: Array[Dictionary] = society.advance_society(villagers, SIMULATION_STEP, settlements)
+			for resident_data in new_residents:
+				var new_villager = VillagerAgent.new()
+				new_villager.setup(resident_data)
+				villagers.append(new_villager)
+				society.assign_new_villager(new_villager, villagers)
+			simulation_accumulator -= SIMULATION_STEP
+			simulation_steps += 1
+		if simulation_steps == MAX_SIMULATION_STEPS_PER_FRAME and simulation_accumulator >= SIMULATION_STEP:
+			# Drop excess whole steps after a severe stall, but preserve the fractional remainder.
+			simulation_accumulator = fposmod(simulation_accumulator, SIMULATION_STEP)
 
 	redraw_accumulator += delta
 	if redraw_accumulator >= REDRAW_INTERVAL:
@@ -145,6 +151,13 @@ func _setup_hud() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(hud)
+	hud.pause_requested.connect(_toggle_pause)
+	hud.speed_step_requested.connect(_cycle_simulation_speed)
+	hud.zoom_requested.connect(_zoom_camera)
+	hud.center_requested.connect(_focus_next_settlement)
+	hud.status_visibility_toggled.connect(_set_status_visibility)
+	hud.system_menu_toggled.connect(_on_system_menu_toggled)
+	hud.set_simulation_state(simulation_paused, simulation_speed)
 	_update_hud()
 
 
@@ -302,7 +315,39 @@ func _unhandled_input(event: InputEvent) -> void:
 	if map_camera == null:
 		return
 
-	if event is InputEventMouseButton:
+	if event is InputEventKey:
+		var key_event := event as InputEventKey
+		if key_event.pressed and not key_event.echo:
+			match key_event.keycode:
+				KEY_SPACE:
+					_toggle_pause()
+					get_viewport().set_input_as_handled()
+				KEY_1:
+					_set_simulation_speed(1.0)
+					get_viewport().set_input_as_handled()
+				KEY_2:
+					_set_simulation_speed(2.0)
+					get_viewport().set_input_as_handled()
+				KEY_3:
+					_set_simulation_speed(3.0)
+					get_viewport().set_input_as_handled()
+				KEY_EQUAL, KEY_KP_ADD:
+					_zoom_camera(1.12)
+					get_viewport().set_input_as_handled()
+				KEY_MINUS, KEY_KP_SUBTRACT:
+					_zoom_camera(0.89)
+					get_viewport().set_input_as_handled()
+				KEY_TAB:
+					_focus_next_settlement()
+					get_viewport().set_input_as_handled()
+				KEY_H:
+					_set_status_visibility(not status_visible)
+					get_viewport().set_input_as_handled()
+				KEY_ESCAPE:
+					if hud != null:
+						hud.toggle_system_menu()
+					get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
 		var mouse_button := event as InputEventMouseButton
 		if mouse_button.button_index == MOUSE_BUTTON_LEFT:
 			dragging_mouse = mouse_button.pressed
@@ -350,6 +395,71 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMagnifyGesture:
 		var magnify := event as InputEventMagnifyGesture
 		_zoom_camera(magnify.factor)
+
+
+func _handle_camera_keyboard(delta: float) -> void:
+	if map_camera == null:
+		return
+	var direction := Vector2.ZERO
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		direction.x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		direction.x += 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		direction.y -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		direction.y += 1.0
+	if direction == Vector2.ZERO:
+		return
+	var camera_speed := 560.0 / map_camera.zoom.x
+	map_camera.position += direction.normalized() * camera_speed * delta
+	_clamp_camera()
+
+
+func _toggle_pause() -> void:
+	simulation_paused = not simulation_paused
+	if hud != null:
+		hud.set_simulation_state(simulation_paused, simulation_speed)
+
+
+func _set_simulation_speed(value: float) -> void:
+	simulation_speed = clampf(value, 1.0, 3.0)
+	if hud != null:
+		hud.set_simulation_state(simulation_paused, simulation_speed)
+
+
+func _cycle_simulation_speed() -> void:
+	if simulation_speed < 1.5:
+		_set_simulation_speed(2.0)
+	elif simulation_speed < 2.5:
+		_set_simulation_speed(3.0)
+	else:
+		_set_simulation_speed(1.0)
+
+
+func _focus_next_settlement() -> void:
+	if settlements.is_empty() or map_camera == null:
+		return
+	selected_settlement_index = posmod(selected_settlement_index + 1, settlements.size())
+	var selected: Dictionary = settlements[selected_settlement_index]
+	map_camera.position = selected["center"]
+	_clamp_camera()
+	if hud != null:
+		hud.set_selected_settlement(str(selected.get("name", "Village")))
+
+
+func _set_status_visibility(visible: bool) -> void:
+	status_visible = visible
+	if hud != null:
+		hud.set_status_visible(visible)
+
+
+func _on_system_menu_toggled(is_open: bool) -> void:
+	if is_open:
+		dragging_mouse = false
+		dragging_touch = false
+		active_touches.clear()
+		previous_pinch_distance = 0.0
 
 
 func _get_pinch_distance() -> float:
