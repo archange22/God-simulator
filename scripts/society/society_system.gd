@@ -103,12 +103,12 @@ func advance_society(villagers: Array, delta: float) -> void:
 		for other in villagers:
 			if villager.identifier == other.identifier:
 				continue
-			var distance := villager.position.distance_to(other.position)
+			var distance: float = villager.position.distance_to(other.position)
 			if distance > 48.0:
 				continue
 			var previous_opinion := float(villager.relationships.get(other.identifier, 0.0))
 			var opinion := previous_opinion
-			var change := 0.015 * (villager.sociability + other.sociability)
+			var change: float = 0.015 * (villager.sociability + other.sociability)
 			if opinion < 0.0:
 				change = 0.03 * ((villager.sociability + other.sociability) * 0.5 - 0.65)
 			opinion = clampf(opinion + change, -1.0, 1.0)
