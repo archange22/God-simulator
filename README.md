@@ -81,3 +81,10 @@ The main scene is `scenes/world/world.tscn`.
 7. Rival divine powers, civilization milestones and local save/load
 
 The initial prototype is offline-first and uses no paid API.
+
+
+## Pixel-art character atlas
+
+The current world renderer generates a compact RGBA pixel-art atlas at runtime for the four founding races. Each race has four facing directions and two walking frames. Villagers switch direction from their movement vector and animate only while moving. The atlas is generated in memory, so no external image download or import step is required.
+
+This is an initial character-rendering milestone, not final production art. The next visual milestones are richer race-specific silhouettes, proper terrain autotiles, and building/environment sprite atlases. Validate the rendering in Godot 4.7 on Android and desktop before treating the change as runtime-verified.
