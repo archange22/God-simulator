@@ -155,6 +155,20 @@ func _get_population_summary() -> String:
 		var short_name := name.substr(0, mini(3, name.length()))
 		summary += "  |  " + short_name + " " + str(population) + " (N" + str(settlement.get("level", 1)) + ")"
 	return summary
+	hud.call("set_population_summary", _get_population_summary())
+
+
+func _get_population_summary() -> String:
+	var summary := "Habitants : " + str(villagers.size())
+	for settlement in settlements:
+		var population := 0
+		for villager in villagers:
+			if villager.settlement_name == str(settlement["name"]):
+				population += 1
+		var name := str(settlement["name"])
+		var short_name := name.substr(0, mini(3, name.length()))
+		summary += "  |  " + short_name + " " + str(population) + " (N" + str(settlement.get("level", 1)) + ")"
+	return summary
 
 
 func _get_villager_bounds(villager) -> Rect2:
@@ -819,7 +833,7 @@ func _draw_settlements() -> void:
 			var building_position: Vector2 = building_positions.get(building_type, center)
 			_draw_village_building(building_position, building_type, house_color)
 		draw_rect(Rect2(center + Vector2(-4.0, -55.0), Vector2(8.0, 8.0)), house_color)
-		draw_string(ThemeDB.fallback_font, center + Vector2(-52.0, -62.0), str(settlement["name"]), HORIZONTAL_ALIGNMENT_LEFT, 150.0, 18, Color("#fff0ca"))
+		draw_string(ThemeDB.fallback_font, center + Vector2(-52.0, -62.0), str(settlement["name"]) + "  N" + str(settlement.get("level", 1)), HORIZONTAL_ALIGNMENT_LEFT, 165.0, 17, Color("#fff0ca"))
 
 
 func _draw_village_ground(center: Vector2, race: String, house_color: Color) -> void:
