@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 	var simulation_steps := 0
 	while simulation_accumulator >= SIMULATION_STEP and simulation_steps < MAX_SIMULATION_STEPS_PER_FRAME:
 		for villager in villagers:
-			villager.advance(SIMULATION_STEP, _get_villager_bounds(villager))
+			villager.advance(SIMULATION_STEP, _get_villager_bounds(villager), _get_settlement_center(villager))
 		society.advance_society(villagers, SIMULATION_STEP, settlements)
 		simulation_accumulator -= SIMULATION_STEP
 		simulation_steps += 1
@@ -143,6 +143,12 @@ func _get_villager_bounds(villager) -> Rect2:
 			var center: Vector2 = settlement["center"]
 			return Rect2(center - Vector2(105.0, 75.0), Vector2(210.0, 150.0))
 	return Rect2(Vector2(300.0, 300.0), Vector2(210.0, 150.0))
+
+func _get_settlement_center(villager) -> Vector2:
+	for settlement in settlements:
+		if str(settlement["name"]) == villager.settlement_name:
+			return settlement["center"]
+	return Vector2(405.0, 405.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
