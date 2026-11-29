@@ -150,7 +150,6 @@ func _draw() -> void:
 	_draw_butterflies()
 	_draw_falling_leaves()
 	_draw_villagers()
-	_draw_villagers()
 
 
 func _draw_ocean() -> void:
