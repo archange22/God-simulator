@@ -13,6 +13,7 @@ const MAX_SIMULATION_STEPS_PER_FRAME := 3
 const AMBIENCE_SAMPLE_RATE := 22050
 const AMBIENCE_DURATION := 6.0
 const VillagerAgent = preload("res://scripts/characters/villager.gd")
+const PixelArtAtlas = preload("res://scripts/characters/pixel_art_atlas.gd")
 const SocietySystem = preload("res://scripts/society/society_system.gd")
 const WorldHUD = preload("res://scripts/ui/world_hud.gd")
 
@@ -36,6 +37,7 @@ var water_time := 0.0
 var redraw_accumulator := 0.0
 var simulation_accumulator := 0.0
 var hud_accumulator := 0.0
+var villager_atlas: Texture2D
 var ambience_player: AudioStreamPlayer
 var map_camera: Camera2D
 var hud: Control
@@ -56,6 +58,7 @@ func _ready() -> void:
 	_build_terrain_regions()
 	_build_decoration()
 	_build_villagers()
+	villager_atlas = PixelArtAtlas.create_texture()
 	society.assign_society(villagers)
 	settlements = society.create_settlements()
 	founding_chronicle = society.get_chronicle()
@@ -721,42 +724,35 @@ func _draw_villagers() -> void:
 
 
 func _draw_villager(villager) -> void:
-	var point: Vector2 = villager.position
-	var step := sin(water_time * 9.0 + float(villager.identifier) * 1.8)
-	var leg_shift := (1.0 if step > 0.0 else -1.0) if villager.is_moving else 0.0
-	var outline := Color("#493b36")
-	# Small outlined sprites with a readable head/body silhouette and a two-step walk.
-	_draw_ellipse(point + Vector2(0.0, 12.0), Vector2(6.0, 2.5), Color("#294b39"))
-	draw_rect(Rect2(point + Vector2(-4.0, 7.0 + leg_shift), Vector2(3.0, 5.0)), outline)
-	draw_rect(Rect2(point + Vector2(1.0, 7.0 - leg_shift), Vector2(3.0, 5.0)), outline)
-	draw_rect(Rect2(point + Vector2(-3.0, 7.0 + leg_shift), Vector2(2.0, 3.0)), Color("#a17b53"))
-	draw_rect(Rect2(point + Vector2(2.0, 7.0 - leg_shift), Vector2(2.0, 3.0)), Color("#a17b53"))
-	draw_rect(Rect2(point + Vector2(-5.0, -1.0), Vector2(10.0, 9.0)), outline)
-	draw_rect(Rect2(point + Vector2(-4.0, 0.0), Vector2(8.0, 7.0)), villager.clothing_color)
-	draw_rect(Rect2(point + Vector2(-5.0, 1.0), Vector2(2.0, 5.0)), villager.skin_color)
-	draw_rect(Rect2(point + Vector2(3.0, 1.0), Vector2(2.0, 5.0)), villager.skin_color)
-	draw_rect(Rect2(point + Vector2(-4.0, -9.0), Vector2(8.0, 8.0)), outline)
-	draw_rect(Rect2(point + Vector2(-3.0, -8.0), Vector2(6.0, 6.0)), villager.skin_color)
-	draw_rect(Rect2(point + Vector2(-4.0, -10.0), Vector2(8.0, 3.0)), outline)
-	draw_rect(Rect2(point + Vector2(-3.0, -9.0), Vector2(6.0, 2.0)), villager.hair_color)
-	if villager.facing_direction == Vector2.DOWN:
-		draw_rect(Rect2(point + Vector2(-2.0, -5.0), Vector2(1.0, 1.0)), outline)
-		draw_rect(Rect2(point + Vector2(2.0, -5.0), Vector2(1.0, 1.0)), outline)
-	elif villager.facing_direction == Vector2.LEFT:
-		draw_rect(Rect2(point + Vector2(-2.0, -5.0), Vector2(1.0, 1.0)), outline)
-	elif villager.facing_direction == Vector2.RIGHT:
-		draw_rect(Rect2(point + Vector2(2.0, -5.0), Vector2(1.0, 1.0)), outline)
-	draw_rect(Rect2(point + Vector2(-2.0, 2.0), Vector2(4.0, 2.0)), villager.clothing_color.lightened(0.28))
-	if villager.race == "Elfe":
-		draw_colored_polygon(PackedVector2Array([point + Vector2(-3.0, -7.0), point + Vector2(-9.0, -10.0), point + Vector2(-5.0, -3.0)]), villager.skin_color)
-		draw_colored_polygon(PackedVector2Array([point + Vector2(3.0, -7.0), point + Vector2(9.0, -10.0), point + Vector2(5.0, -3.0)]), villager.skin_color)
-	elif villager.race == "Orc":
-		draw_rect(Rect2(point + Vector2(-3.0, -2.0), Vector2(2.0, 2.0)), Color("#f2e8ce"))
-		draw_rect(Rect2(point + Vector2(2.0, -2.0), Vector2(2.0, 2.0)), Color("#f2e8ce"))
-	elif villager.race == "Gobelin":
-		draw_colored_polygon(PackedVector2Array([point + Vector2(-3.0, -7.0), point + Vector2(-10.0, -11.0), point + Vector2(-6.0, -2.0)]), villager.skin_color)
-		draw_colored_polygon(PackedVector2Array([point + Vector2(3.0, -7.0), point + Vector2(10.0, -11.0), point + Vector2(6.0, -2.0)]), villager.skin_color)
+	# Each inhabitant uses a real pixel texture region from the generated atlas.
+	# Two frames are used only while moving; idle inhabitants keep a stable pose.
+	var race_index := 0
+	match villager.race:
+		"Elfe":
+			race_index = 1
+		"Orc":
+			race_index = 2
+		"Gobelin":
+			race_index = 3
 
+	var direction_index := 0
+	if villager.facing_direction == Vector2.LEFT:
+		direction_index = 1
+	elif villager.facing_direction == Vector2.RIGHT:
+		direction_index = 2
+	elif villager.facing_direction == Vector2.UP:
+		direction_index = 3
+
+	var frame_index := 0
+	if villager.is_moving:
+		frame_index = int(floor(water_time * 7.0 + float(villager.identifier) * 0.5)) % 2
+
+	var source := Rect2(
+		Vector2((race_index * 2 + frame_index) * 16, direction_index * 20),
+		Vector2(16, 20)
+	)
+	var destination := Rect2(villager.position - Vector2(16, 32), Vector2(32, 40))
+	draw_texture_rect_region(villager_atlas, destination, source, Color.WHITE, false, true)
 
 func _draw_coast_foam() -> void:
 	for i in range(36):
