@@ -52,6 +52,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	for villager in villagers:
 		villager.advance(delta, Rect2(Vector2(285.0, 175.0), Vector2(390.0, 200.0)))
+	society.advance_society(villagers, delta)
 	redraw_accumulator += delta
 	if redraw_accumulator >= WATER_REDRAW_INTERVAL:
 		water_time += redraw_accumulator
