@@ -171,12 +171,8 @@ func advance(delta: float, bounds: Rect2, assignment: Dictionary) -> void:
 			work_animation = _get_building_animation() if is_working else "idle"
 			work_timer -= delta
 			if work_timer <= 0.0:
-				if work_mode == "builder":
-					work_state = "to_source"
-					target = source_position
-				else:
-					work_state = "going_home"
-					target = home_position
+				work_state = "going_home"
+				target = home_position
 				is_working = false
 				work_animation = "idle"
 				current_goal = "rentrer chez soi"
