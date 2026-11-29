@@ -32,7 +32,7 @@ jobs:
         run: godot --headless --path . --check-only --script res://scripts/world/world.gd --log-file gdscript-check.log
 
       - name: Run main scene smoke test
-        run: godot --headless --path . --quit-after 30 --log-file runtime-smoke.log
+        run: godot --headless --verbose --path . --quit-after 30 --log-file runtime-smoke.log
 
       - name: Fail on Godot errors
         if: always()
