@@ -41,7 +41,7 @@ func setup(data: Dictionary) -> void:
 	sociability = float(data["sociability"])
 	courage = float(data["courage"])
 	rng.seed = 7301 + identifier * 997
-	_remember("Je découvre cette île.")
+	_remember("Je découvre ce continent.")
 
 
 func advance(delta: float, bounds: Rect2) -> void:
