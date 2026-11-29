@@ -154,8 +154,12 @@ func get_worker_assignment(villager, settlement: Dictionary) -> Dictionary:
 	var stock: Dictionary = settlement_economies.get(villager.settlement_name, {})
 	var resource_type := str(profile["resource_type"])
 	if str(profile["mode"]) == "builder":
-		var population := maxi(1, int(settlement.get("population", 1)))
-		resource_type = _choose_builder_resource(stock, population)
+		var active_gathering_states := ["to_source", "harvesting", "waiting_harvest", "to_stockpile", "waiting_delivery"]
+		if str(villager.work_state) in active_gathering_states and not str(villager.task_resource).is_empty():
+			resource_type = str(villager.task_resource)
+		else:
+			var population := maxi(1, int(settlement.get("population", 1)))
+			resource_type = _choose_builder_resource(stock, population)
 	return {
 		"building_type": building_type,
 		"work_mode": str(profile["mode"]),
