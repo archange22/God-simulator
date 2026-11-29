@@ -104,6 +104,12 @@ This is a first tiled-surface pass, not yet a full TileMapLayer/autotile editor 
 Forest trees now use four deterministic silhouettes with separate foliage palettes and layered crowns. A small wind sway is applied to the canopy while the trunk and ground shadow stay fixed. Species selection is stable for each generated tree, so the forest does not reshuffle between frames. This is still procedural placeholder art; a hand-authored sprite sheet and in-engine visual/performance validation remain future work.
 
 
+
+
+## Living village gardens
+
+Human vegetable plots and elven herb beds now show three visual growth stages. Individual plants use staggered timing so the whole garden does not change in sync. This is a visual growth cycle only: crop production is not yet connected to the village economy, and the cycle still needs runtime validation in Godot 4.7.
+
 ## Distinct village architecture
 
 The four founding settlements now render with race-specific house silhouettes and materials. Human homes use timber-and-plaster walls and pitched roofs; elven homes use pale walls and layered leaf-like roofs; orc homes use heavy stone walls and broad roofs; goblin homes use low burrow-like huts with patched timber. Each settlement also has a matching communal detail area and small paths. These are procedural placeholder structures, not final hand-authored art. The renderer still needs a Godot 4.7 runtime check and Android performance testing.
