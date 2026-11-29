@@ -41,6 +41,8 @@ const RACE_CULTURES := {
 }
 
 var social_timer: float = 0.0
+var economy_timer: float = 0.0
+var settlement_economies: Dictionary = {}
 
 const FOUNDING_CHRONICLE := [
 	{"year": 1, "title": "Le premier rivage", "text": "Les premiers habitants découvrent une île inconnue."},
@@ -50,6 +52,12 @@ const FOUNDING_CHRONICLE := [
 
 
 func create_settlements() -> Array[Dictionary]:
+	settlement_economies = {
+		"Clairval": {"food": 12.0, "wood": 8.0, "materials": 3.0, "goods": 0.0},
+		"Feuillelune": {"food": 12.0, "wood": 10.0, "materials": 2.0, "goods": 0.0},
+		"Rochebrune": {"food": 12.0, "wood": 5.0, "materials": 8.0, "goods": 0.0},
+		"Trou-Vert": {"food": 8.0, "wood": 6.0, "materials": 3.0, "goods": 0.0}
+	}
 	return [
 		{"id": "humans", "race": "Humain", "name": "Clairval", "center": Vector2(430.0, 270.0), "color": Color("#b77d52"), "houses": 2},
 		{"id": "elves", "race": "Elfe", "name": "Feuillelune", "center": Vector2(385.0, 215.0), "color": Color("#668b63"), "houses": 2},
@@ -96,9 +104,17 @@ func assign_society(villagers: Array) -> void:
 
 func advance_society(villagers: Array, delta: float) -> void:
 	social_timer += delta
-	if social_timer < 3.0:
-		return
-	social_timer = 0.0
+	if social_timer >= 3.0:
+		social_timer = 0.0
+		_advance_relationships(villagers)
+
+	economy_timer += delta
+	if economy_timer >= 5.0:
+		economy_timer = 0.0
+		_advance_economies(villagers)
+
+
+func _advance_relationships(villagers: Array) -> void:
 	for villager in villagers:
 		for other in villagers:
 			if villager.identifier == other.identifier:
@@ -121,6 +137,51 @@ func advance_society(villagers: Array, delta: float) -> void:
 				villager._remember("La tension avec " + other.display_name + " diminue.")
 			elif previous_opinion < 0.75 and opinion >= 0.75:
 				villager._remember("Je commence à faire confiance à " + other.display_name + ".")
+
+
+func _advance_economies(villagers: Array) -> void:
+	# Every profession contributes to its village stock every five simulation seconds.
+	for villager in villagers:
+		if not settlement_economies.has(villager.settlement_name):
+			continue
+		var stock: Dictionary = settlement_economies[villager.settlement_name]
+		stock["food"] = float(stock["food"]) + 0.15
+		var profession := villager.job.to_lower()
+		if profession.contains("cultivateur") or profession.contains("cultivatrice"):
+			stock["food"] = float(stock["food"]) + 1.4
+		elif profession.contains("herboriste") or profession.contains("cueilleur") or profession.contains("chasseur"):
+			stock["food"] = float(stock["food"]) + 0.8
+		elif profession.contains("collecteur"):
+			stock["wood"] = float(stock["wood"]) + 0.7
+		elif profession.contains("tailleur") or profession.contains("forgeron"):
+			stock["materials"] = float(stock["materials"]) + 0.8
+		elif profession.contains("artisan") or profession.contains("inventeur") or profession.contains("réparateur"):
+			stock["goods"] = float(stock["goods"]) + 0.6
+		elif profession.contains("bâtisseur"):
+			stock["materials"] = float(stock["materials"]) + 0.5
+			stock["wood"] = float(stock["wood"]) + 0.3
+		settlement_economies[villager.settlement_name] = stock
+
+	# Food shortages increase hunger; food consumption reduces it.
+	for villager in villagers:
+		if not settlement_economies.has(villager.settlement_name):
+			continue
+		var village_stock: Dictionary = settlement_economies[villager.settlement_name]
+		if float(village_stock["food"]) >= 1.0:
+			village_stock["food"] = float(village_stock["food"]) - 1.0
+			villager.hunger = maxf(0.0, villager.hunger - 12.0)
+		else:
+			villager.hunger = minf(100.0, villager.hunger + 8.0)
+		settlement_economies[villager.settlement_name] = village_stock
+
+
+func get_total_resources() -> Dictionary:
+	var totals := {"food": 0.0, "wood": 0.0, "materials": 0.0, "goods": 0.0}
+	for stock_value in settlement_economies.values():
+		var stock: Dictionary = stock_value
+		for resource in totals.keys():
+			totals[resource] = float(totals[resource]) + float(stock.get(resource, 0.0))
+	return totals
 
 
 func get_chronicle() -> Array[Dictionary]:
