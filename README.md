@@ -30,7 +30,9 @@ Current scene features:
 - A short founding chronicle
 - Four distinct pixel-art tree silhouettes (broadleaf, conifer, rounded and bright woodland), layered foliage palettes, ground shadows and subtle sway
 - More detailed top-down character sprites with race-specific silhouettes and simple walk-cycle animation
-- Houses with layered walls, roof shading, windows and doors
+- Four race-specific village architectures: human timber cottages, elven leaf-roof homes, orc stone houses and goblin patched burrows
+- Distinct communal village details: human crop beds, elven herb gardens, orc stone-working yards and goblin mushroom plots
+- Small paths connecting homes to each settlement's central square
 - Off-screen culling for decorations, mountains and inhabitants to reduce unnecessary drawing work
 - Fixed 0.10-second simulation steps, capped catch-up after frame stalls, and rendering targeted at 30 updates per second
 - Villagers retain a facing direction and stop their walk-cycle when standing still
@@ -100,3 +102,8 @@ This is a first tiled-surface pass, not yet a full TileMapLayer/autotile editor 
 ## Woodland variety
 
 Forest trees now use four deterministic silhouettes with separate foliage palettes and layered crowns. A small wind sway is applied to the canopy while the trunk and ground shadow stay fixed. Species selection is stable for each generated tree, so the forest does not reshuffle between frames. This is still procedural placeholder art; a hand-authored sprite sheet and in-engine visual/performance validation remain future work.
+
+
+## Distinct village architecture
+
+The four founding settlements now render with race-specific house silhouettes and materials. Human homes use timber-and-plaster walls and pitched roofs; elven homes use pale walls and layered leaf-like roofs; orc homes use heavy stone walls and broad roofs; goblin homes use low burrow-like huts with patched timber. Each settlement also has a matching communal detail area and small paths. These are procedural placeholder structures, not final hand-authored art. The renderer still needs a Godot 4.7 runtime check and Android performance testing.
