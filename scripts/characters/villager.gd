@@ -17,6 +17,8 @@ var hunger: float = 0.0
 var tiredness: float = 0.0
 var decision_timer: float = 0.0
 var current_goal: String = "explore"
+var is_moving: bool = false
+var facing_direction: Vector2 = Vector2.DOWN
 var memories: Array[String] = []
 var culture_name: String = ""
 var cultural_values: String = ""
@@ -53,9 +55,15 @@ func advance(delta: float, bounds: Rect2) -> void:
 		_choose_goal(bounds)
 
 	var direction := target - position
-	if direction.length() > 1.0:
+	is_moving = direction.length() > 1.0
+	if is_moving:
+		var normalized_direction := direction.normalized()
+		if absf(normalized_direction.x) > absf(normalized_direction.y):
+			facing_direction = Vector2.RIGHT if normalized_direction.x > 0.0 else Vector2.LEFT
+		else:
+			facing_direction = Vector2.DOWN if normalized_direction.y > 0.0 else Vector2.UP
 		var speed := 9.0 + curiosity * 5.0
-		position += direction.normalized() * minf(direction.length(), speed * delta)
+		position += normalized_direction * minf(direction.length(), speed * delta)
 
 
 func _choose_goal(bounds: Rect2) -> void:
