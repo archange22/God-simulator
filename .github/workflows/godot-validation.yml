@@ -26,19 +26,19 @@ jobs:
           export-templates: false
 
       - name: Import project and load editor
-        run: godot --headless --path . --editor --quit --log-file godot-editor.log
+        run: godot --headless --path . --editor --quit 2>&1 | tee godot-editor.log
 
       - name: Parse GDScript
-        run: godot --headless --path . --check-only --script res://scripts/world/world.gd --log-file gdscript-check.log
+        run: godot --headless --path . --check-only --script res://scripts/world/world.gd 2>&1 | tee gdscript-check.log
 
       - name: Run main scene smoke test
-        run: godot --headless --verbose --path . --quit-after 30 --log-file runtime-smoke.log
+        run: godot --headless --verbose --path . --quit-after 30 2>&1 | tee runtime-smoke.log
 
       - name: Fail on Godot errors
         if: always()
         run: |
           for file in godot-editor.log gdscript-check.log runtime-smoke.log; do
-            if [ -f "$file" ] && grep -E "SCRIPT ERROR|Parse Error|ERROR:" "$file"; then
+            if [ -f "$file" ] && grep -E "SCRIPT ERROR|Parse Error|ERROR:|ObjectDB instances were leaked|Leaked instance:" "$file"; then
               echo "Godot reported an error in $file"
               exit 1
             fi
