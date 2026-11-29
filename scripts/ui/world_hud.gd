@@ -246,10 +246,16 @@ func _render_population_village(index: int) -> void:
 	var family_text := "Familles :"
 	for family_name in families.keys():
 		family_text += "\n" + str(family_name) + " (" + str(families[family_name]) + " membre(s))"
+	var history_text := "Évolution :"
+	var history: Array = village.get("history", [])
+	for entry in history:
+		history_text += "  " + str(entry.get("population", 0))
+	if history.is_empty():
+		history_text += "  " + str(population)
 	var profession_text := "Métiers :"
 	for job_name in professions.keys():
 		profession_text += "\n" + str(job_name) + " : " + str(professions[job_name])
-	population_family_label.text = family_text + "\n" + profession_text
+	population_family_label.text = family_text + "\n" + history_text + "\n" + profession_text
 
 
 func _make_panel() -> PanelContainer:
