@@ -174,11 +174,16 @@ func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> D
 				for possible_parent in villagers:
 					if int(possible_parent.identifier) == int(parent_id):
 						parent_names.append(str(possible_parent.display_name))
+			var child_names: Array[String] = []
+			for child_id in villager.children:
+				for possible_child in villagers:
+					if int(possible_child.identifier) == int(child_id):
+						child_names.append(str(possible_child.display_name))
 			resident_rows.append({
 				"name": str(villager.display_name), "race": str(villager.race),
 					"job": job_name, "village": village_name,
 					"family": family_label, "life_stage": str(villager.life_stage),
-					"parents": parent_names
+					"parents": parent_names, "children": child_names
 			})
 		var initial_population := int(settlement.get("starting_population", population))
 		village_rows.append({
