@@ -28,7 +28,13 @@ Current scene features:
 - Autonomous house construction when a village has a builder and enough resources
 - Friendships and rivalries that can change when inhabitants meet
 - A short founding chronicle
-- Swaying trees, distant birds, animated coastal foam and moving water highlights
+- Layered, outlined pixel-art trees with several foliage palettes and subtle sway
+- More detailed top-down character sprites with race-specific silhouettes and simple walk-cycle animation
+- Houses with layered walls, roof shading, windows and doors
+- Off-screen decoration culling to reduce unnecessary drawing work
+- Simulation updates separated from rendering cadence, with rendering targeted at 20 updates per second
+- Integer stretch scaling and nearest-neighbor texture filtering for sharper pixel-art presentation
+- Distant birds, animated coastal foam and moving water highlights
 - Generated looping ambience; no external audio files or network access required
 - Decorations generated once from a fixed seed
 
@@ -61,7 +67,7 @@ The main scene is `scenes/world/world.tscn`.
 - The Compatibility renderer is selected for broad device support.
 - Ambient audio is generated in GDScript at runtime.
 - This repository contains source code, not a signed Android APK.
-- Runtime appearance, touch behavior, zoom gestures, performance and sound still need to be checked on a real Android device.
+- The pixel-art rendering and culling changes need a fresh Godot 4.7 run and real-device performance check. Integer scaling can add unused screen space on displays whose resolution is not an exact multiple of the logical viewport.
 
 ## Development roadmap
 
