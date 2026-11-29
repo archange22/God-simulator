@@ -76,8 +76,8 @@ func create_settlements() -> Array[Dictionary]:
 	}
 	return [
 		{"id": "humans", "race": "Humain", "name": "Clairval", "center": Vector2(990.0, 765.0), "color": Color("#b77d52"), "houses": 2, "buildings": []},
-		{"id": "elves", "race": "Elfe", "name": "Feuillelune", "center": Vector2(620.0, 480.0), "color": Color("#668b63"), "houses": 2},
-		{"id": "orcs", "race": "Orc", "name": "Rochebrune", "center": Vector2(1650.0, 585.0), "color": Color("#98704f"), "houses": 2},
+		{"id": "elves", "race": "Elfe", "name": "Feuillelune", "center": Vector2(620.0, 480.0), "color": Color("#668b63"), "houses": 2, "buildings": []},
+		{"id": "orcs", "race": "Orc", "name": "Rochebrune", "center": Vector2(1650.0, 585.0), "color": Color("#98704f"), "houses": 2, "buildings": []},
 		{"id": "goblins", "race": "Gobelin", "name": "Trou-Vert", "center": Vector2(1215.0, 1060.0), "color": Color("#8b78a8"), "houses": 1, "buildings": []}
 	]
 
