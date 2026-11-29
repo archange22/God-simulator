@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Deterministic culture, settlement and economy layer for the first continent.
+## Small deterministic culture, economy and settlement layer.
 
 const RACE_CULTURES := {
 	"Humain": {
@@ -47,9 +47,9 @@ var construction_events: Array[String] = []
 var settlement_economies: Dictionary = {}
 
 const FOUNDING_CHRONICLE := [
-	{"year": 1, "title": "Le premier rivage", "text": "Les premiers habitants découvrent un vaste continent inconnu."},
-	{"year": 2, "title": "Les peuples se rencontrent", "text": "Humains, elfes, orcs et gobelins commencent à explorer le continent."},
-	{"year": 3, "title": "Les premiers foyers", "text": "Chaque peuple fonde un premier village dans la région occidentale."}
+	{"year": 1, "title": "Le premier continent", "text": "Les premiers habitants découvrent une vaste terre inconnue."},
+	{"year": 2, "title": "Les peuples se rencontrent", "text": "Humains, elfes, orcs et gobelins commencent à partager le territoire."},
+	{"year": 3, "title": "Les premiers foyers", "text": "Chaque peuple choisit une région où établir son foyer."}
 ]
 
 
@@ -61,15 +61,14 @@ func create_settlements() -> Array[Dictionary]:
 		"Trou-Vert": {"food": 8.0, "wood": 6.0, "materials": 3.0, "goods": 0.0}
 	}
 	return [
-		{"id": "humans", "race": "Humain", "name": "Clairval", "center": Vector2(980.0, 1080.0), "color": Color("#b77d52"), "houses": 2},
-		{"id": "elves", "race": "Elfe", "name": "Feuillelune", "center": Vector2(830.0, 955.0), "color": Color("#668b63"), "houses": 2},
-		{"id": "orcs", "race": "Orc", "name": "Rochebrune", "center": Vector2(1190.0, 1190.0), "color": Color("#98704f"), "houses": 2},
-		{"id": "goblins", "race": "Gobelin", "name": "Trou-Vert", "center": Vector2(1090.0, 1290.0), "color": Color("#8b78a8"), "houses": 1}
+		{"id": "humans", "race": "Humain", "name": "Clairval", "center": Vector2(990.0, 765.0), "color": Color("#b77d52"), "houses": 2},
+		{"id": "elves", "race": "Elfe", "name": "Feuillelune", "center": Vector2(620.0, 480.0), "color": Color("#668b63"), "houses": 2},
+		{"id": "orcs", "race": "Orc", "name": "Rochebrune", "center": Vector2(1650.0, 585.0), "color": Color("#98704f"), "houses": 2},
+		{"id": "goblins", "race": "Gobelin", "name": "Trou-Vert", "center": Vector2(1215.0, 1060.0), "color": Color("#8b78a8"), "houses": 1}
 	]
 
 
 func assign_society(villagers: Array) -> void:
-	var job_counts: Dictionary = {}
 	for villager in villagers:
 		var culture: Dictionary = RACE_CULTURES.get(villager.race, RACE_CULTURES["Humain"])
 		villager.culture_name = str(culture["people_name"])
@@ -79,7 +78,6 @@ func assign_society(villagers: Array) -> void:
 		var jobs: Array = culture["jobs"]
 		var job_index := int(villager.identifier) % jobs.size()
 		villager.job = str(jobs[job_index])
-		job_counts[villager.settlement_name] = int(job_counts.get(villager.settlement_name, 0)) + 1
 		villager._remember("Mon peuple valorise " + villager.cultural_values + ".")
 		villager._remember("Mon métier est : " + villager.job + ".")
 
@@ -101,7 +99,6 @@ func assign_society(villagers: Array) -> void:
 			villager.relationships[other.identifier] = opinion
 			if opinion < 0.0:
 				villager.rivalries.append(other.identifier)
-
 
 
 func advance_society(villagers: Array, delta: float, settlements: Array[Dictionary]) -> void:
@@ -147,7 +144,6 @@ func _advance_relationships(villagers: Array) -> void:
 
 
 func _advance_economies(villagers: Array) -> void:
-	# Every profession contributes to its village stock every five simulation seconds.
 	for villager in villagers:
 		if not settlement_economies.has(villager.settlement_name):
 			continue
@@ -164,12 +160,11 @@ func _advance_economies(villagers: Array) -> void:
 			stock["materials"] = float(stock["materials"]) + 0.8
 		elif profession.contains("artisan") or profession.contains("inventeur") or profession.contains("réparateur"):
 			stock["goods"] = float(stock["goods"]) + 0.6
-		elif (profession.contains("bâtisseur") or profession.contains("bâtisseuse")):
+		elif profession.contains("bâtisseur") or profession.contains("bâtisseuse"):
 			stock["materials"] = float(stock["materials"]) + 0.5
 			stock["wood"] = float(stock["wood"]) + 0.3
 		settlement_economies[villager.settlement_name] = stock
 
-	# Food shortages increase hunger; food consumption reduces it.
 	for villager in villagers:
 		if not settlement_economies.has(villager.settlement_name):
 			continue
@@ -187,7 +182,8 @@ func _advance_construction(villagers: Array, settlements: Array[Dictionary]) -> 
 		var settlement_name := str(settlement["name"])
 		var builders := 0
 		for villager in villagers:
-			if villager.settlement_name == settlement_name and (villager.job.to_lower().contains("bâtisseur") or villager.job.to_lower().contains("bâtisseuse")):
+			var profession := villager.job.to_lower()
+			if villager.settlement_name == settlement_name and (profession.contains("bâtisseur") or profession.contains("bâtisseuse")):
 				builders += 1
 		if builders == 0 or int(settlement["houses"]) >= 6:
 			continue
@@ -202,8 +198,7 @@ func _advance_construction(villagers: Array, settlements: Array[Dictionary]) -> 
 		stock["materials"] = float(stock["materials"]) - material_cost
 		settlement_economies[settlement_name] = stock
 		settlement["houses"] = int(settlement["houses"]) + 1
-		var event_text := settlement_name + " construit une nouvelle maison."
-		construction_events.append(event_text)
+		construction_events.append(settlement_name + " construit une nouvelle maison.")
 		if construction_events.size() > 12:
 			construction_events.pop_front()
 		for villager in villagers:
