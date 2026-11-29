@@ -52,7 +52,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	for villager in villagers:
 		villager.advance(delta, Rect2(Vector2(285.0, 175.0), Vector2(390.0, 200.0)))
-	society.advance_society(villagers, delta)
+	society.advance_society(villagers, delta, settlements)
 	redraw_accumulator += delta
 	if redraw_accumulator >= WATER_REDRAW_INTERVAL:
 		water_time += redraw_accumulator
@@ -353,7 +353,8 @@ func _draw_settlements() -> void:
 		var house_color: Color = settlement["color"]
 		var count := int(settlement["houses"])
 		for house_index in range(count):
-			var offset := Vector2(-10.0, 0.0) if house_index == 0 else Vector2(12.0, 7.0)
+			var angle := TAU * float(house_index) / 6.0
+			var offset := Vector2(cos(angle) * 15.0, sin(angle) * 11.0)
 			var house_position := center + offset
 			_draw_ellipse(house_position + Vector2(7.0, 13.0), Vector2(10.0, 3.0), Color("#34583b"))
 			draw_rect(Rect2(house_position, Vector2(14.0, 10.0)), Color("#e0c99b"))
