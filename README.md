@@ -4,13 +4,14 @@ Pixel-art 2D god simulation for Android and PC, built with Godot 4.
 
 ## Current milestone — First continent and four peoples
 
-The main scene generates a large procedural continent. The logical viewport remains 960×540, while the world itself measures 2400×1500 and is explored through a movable, zoomable camera.
+The main scene now shows a large section of a continental mainland. The mapped world is 4800×3000 logical world units: the western coastline is visible, while land continues beyond the northern, eastern and southern map edges. It is not a closed island surrounded by water. The 960×540 viewport explores this larger territory through a movable, zoomable camera.
 
 Current scene features:
-- Large irregular mainland with several peninsulas and distinct coastlines
-- Four visual regions: western forests, central plains, northern mountains, southern marshes and eastern drylands
-- Lakes, a winding river, mountain peaks, forest clusters, grass details and scattered rocks
-- Several smaller islands offshore
+- Large mainland map, twice as wide and twice as tall as the previous map
+- Irregular western coastline with bays and headlands; the land continues beyond the other map edges
+- Expanded regions: western forests, central plains, northern mountain chains, southern wetlands, eastern forests and far-eastern drylands
+- Multiple lakes, two long rivers, extended mountain chains, large forest clusters, grasslands and scattered rocks
+- Small offshore islands along the western coast
 - Camera exploration by dragging on touchscreens or with the mouse
 - Zoom by mouse wheel and supported magnify gestures
 - Camera bounds that keep the player inside the world
@@ -55,7 +56,7 @@ The main scene is `scenes/world/world.tscn`.
 ## Android notes
 
 - The game is configured for landscape orientation.
-- The logical viewport is 960×540; the world map is larger than the screen.
+- The logical viewport is 960×540; the explorable mainland map is 4800×3000 world units and continues beyond its mapped edges.
 - Drag with one finger to explore; use two fingers to pinch-zoom. Real-device touch testing is still required.
 - The Compatibility renderer is selected for broad device support.
 - Ambient audio is generated in GDScript at runtime.
