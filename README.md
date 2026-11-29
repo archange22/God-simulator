@@ -88,3 +88,10 @@ The initial prototype is offline-first and uses no paid API.
 The current world renderer generates a compact RGBA pixel-art atlas at runtime for the four founding races. Each race has four facing directions and two walking frames. Villagers switch direction from their movement vector and animate only while moving. The atlas is generated in memory, so no external image download or import step is required.
 
 This is an initial character-rendering milestone, not final production art. The next visual milestones are richer race-specific silhouettes, proper terrain autotiles, and building/environment sprite atlases. Validate the rendering in Godot 4.7 on Android and desktop before treating the change as runtime-verified.
+
+
+## Pixel-art terrain tiles
+
+The continent renderer now builds a compact four-biome tile atlas in memory (grassland, forest floor, sand and marsh). It paints a 32-pixel grid only for cells inside the mainland and within the camera's visible rectangle. Biome labels, rivers, lakes, vegetation, settlements and inhabitants are drawn afterward so they remain visible above the ground layer.
+
+This is a first tiled-surface pass, not yet a full TileMapLayer/autotile editor workflow. Coastline edge blending, shoreline tiles, per-tile variation and terrain editing remain future work. Runtime validation in Godot 4.7 is still required, especially on Android.
