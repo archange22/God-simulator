@@ -690,39 +690,71 @@ func _draw_grass_details() -> void:
 
 
 func _draw_trees() -> void:
-	var visible := _visible_world_rect(45.0)
+	var visible := _visible_world_rect(52.0)
 	for i in range(forest_trees.size()):
 		var point: Vector2 = forest_trees[i]
 		if not visible.has_point(point):
 			continue
-		var sway := sin(water_time * (1.0 + float(i % 4) * 0.08) + float(i) * 1.7) * 1.0
-		_draw_tree(point, i % 3, sway)
+		# A stable species assignment avoids visual changes between redraws.
+		var species := posmod(i * 7 + int(point.x / 32.0), 4)
+		var sway := sin(water_time * (0.8 + float(i % 4) * 0.07) + float(i) * 1.7) * 1.15
+		_draw_tree(point, species, sway)
 
 
 func _draw_tree(position: Vector2, variant: int, sway: float) -> void:
-	# Layered, deliberately grid-aligned foliage gives the trees a classic
-	# colorful top-down RPG pixel-art silhouette.
-	_draw_ellipse(position + Vector2(9, 24), Vector2(15, 5), Color("#294d38"))
-	draw_rect(Rect2(position + Vector2(7, 13), Vector2(7, 13)), Color("#68452f"))
-	draw_rect(Rect2(position + Vector2(8, 15), Vector2(5, 9)), Color("#91613b"))
+	# Four distinct silhouettes keep forests from looking like repeated stamps.
+	# All shapes use flat pixel-art layers to keep the renderer inexpensive.
+	_draw_ellipse(position + Vector2(10, 25), Vector2(16, 5), Color("#294d38"))
+	draw_rect(Rect2(position + Vector2(8, 13), Vector2(6, 14)), Color("#68452f"))
+	draw_rect(Rect2(position + Vector2(9, 15), Vector2(4, 10)), Color("#91613b"))
+
 	var canopy := Color("#286344")
 	var mid := Color("#34784a")
 	var light := Color("#78ad58")
-	if variant == 1:
-		canopy = Color("#356d42")
-		mid = Color("#4a8b4e")
-		light = Color("#9abd62")
-	elif variant == 2:
-		canopy = Color("#285d50")
-		mid = Color("#347e68")
-		light = Color("#78b58a")
-	draw_rect(Rect2(position + Vector2(1.0 + sway, 8), Vector2(23, 14)), canopy)
-	draw_rect(Rect2(position + Vector2(4.0 + sway, 2), Vector2(17, 17)), mid)
-	draw_rect(Rect2(position + Vector2(7.0 + sway, -2), Vector2(10, 9)), mid.lightened(0.05))
-	draw_rect(Rect2(position + Vector2(5.0 + sway, 5), Vector2(6, 6)), light)
-	draw_rect(Rect2(position + Vector2(14.0 + sway, 10), Vector2(6, 5)), canopy.darkened(0.12))
-	draw_rect(Rect2(position + Vector2(2.0 + sway, 17), Vector2(7, 4)), canopy.darkened(0.08))
-	draw_rect(Rect2(position + Vector2(12.0 + sway, 3), Vector2(5, 3)), light.lightened(0.08))
+	var shadow := Color("#204d39")
+	match variant:
+		1:
+			# Tall conifer with stepped branches.
+			canopy = Color("#245744")
+			mid = Color("#347653")
+			light = Color("#70a96b")
+			shadow = Color("#1d493c")
+			draw_rect(Rect2(position + Vector2(2.0 + sway, 13), Vector2(21, 4)), shadow)
+			draw_rect(Rect2(position + Vector2(5.0 + sway, 7), Vector2(15, 7)), canopy)
+			draw_rect(Rect2(position + Vector2(8.0 + sway, 1), Vector2(9, 9)), mid)
+			draw_rect(Rect2(position + Vector2(10.0 + sway, -3), Vector2(5, 6)), light)
+			draw_rect(Rect2(position + Vector2(6.0 + sway, 9), Vector2(5, 3)), light)
+		2:
+			# Wide, rounded crown with a darker lower rim.
+			canopy = Color("#285d50")
+			mid = Color("#347e68")
+			light = Color("#83bd88")
+			shadow = Color("#214b43")
+			draw_rect(Rect2(position + Vector2(0.0 + sway, 10), Vector2(26, 13)), shadow)
+			draw_rect(Rect2(position + Vector2(3.0 + sway, 5), Vector2(20, 14)), canopy)
+			draw_rect(Rect2(position + Vector2(7.0 + sway, 1), Vector2(13, 11)), mid)
+			draw_rect(Rect2(position + Vector2(5.0 + sway, 7), Vector2(7, 5)), light)
+			draw_rect(Rect2(position + Vector2(16.0 + sway, 11), Vector2(6, 4)), mid.darkened(0.16))
+		3:
+			# Bright woodland tree with an irregular, layered crown.
+			canopy = Color("#477044")
+			mid = Color("#6b984b")
+			light = Color("#b4c96b")
+			shadow = Color("#355d3e")
+			draw_rect(Rect2(position + Vector2(1.0 + sway, 11), Vector2(24, 12)), shadow)
+			draw_rect(Rect2(position + Vector2(4.0 + sway, 5), Vector2(18, 14)), mid)
+			draw_rect(Rect2(position + Vector2(8.0 + sway, 0), Vector2(11, 10)), light.darkened(0.12))
+			draw_rect(Rect2(position + Vector2(3.0 + sway, 8), Vector2(7, 5)), light)
+			draw_rect(Rect2(position + Vector2(16.0 + sway, 7), Vector2(5, 5)), canopy)
+		_:
+			# Classic broadleaf crown.
+			draw_rect(Rect2(position + Vector2(1.0 + sway, 8), Vector2(23, 14)), canopy)
+			draw_rect(Rect2(position + Vector2(4.0 + sway, 2), Vector2(17, 17)), mid)
+			draw_rect(Rect2(position + Vector2(7.0 + sway, -2), Vector2(10, 9)), mid.lightened(0.05))
+			draw_rect(Rect2(position + Vector2(5.0 + sway, 5), Vector2(6, 6)), light)
+			draw_rect(Rect2(position + Vector2(14.0 + sway, 10), Vector2(6, 5)), canopy.darkened(0.12))
+			draw_rect(Rect2(position + Vector2(2.0 + sway, 17), Vector2(7, 4)), shadow)
+			draw_rect(Rect2(position + Vector2(12.0 + sway, 3), Vector2(5, 3)), light.lightened(0.08))
 
 
 func _draw_desert_details() -> void:
