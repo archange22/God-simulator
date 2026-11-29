@@ -591,6 +591,8 @@ func assign_new_villager(new_villager, villagers: Array) -> void:
 	for parent_id in new_villager.parents:
 		for parent in villagers:
 			if int(parent.identifier) == int(parent_id):
+				new_villager.family_id = str(parent.family_id)
+				new_villager.family_name = str(parent.family_name)
 				parent.children.append(int(new_villager.identifier))
 				parent._remember(str(new_villager.display_name) + " est né dans ma famille.")
 	new_villager.work_state = "to_source" if _get_profession_profile(new_villager.job)["mode"] in ["gather", "builder"] else "to_workplace"
