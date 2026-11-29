@@ -43,21 +43,46 @@ const RACE_CULTURES := {
 var social_timer: float = 0.0
 var economy_timer: float = 0.0
 var construction_timer: float = 0.0
+var population_timer: float = 0.0
 var construction_events: Array[String] = []
 var settlement_economies: Dictionary = {}
 
 const BUILDING_PLANS := {
-	"Humain": ["farm", "market", "warehouse"],
-	"Elfe": ["farm", "workshop", "warehouse"],
-	"Orc": ["forge", "warehouse", "market"],
-	"Gobelin": ["workshop", "market", "warehouse"]
+	"Humain": ["farm", "market", "warehouse", "workshop", "lumber_camp", "quarry", "forge", "watch_post"],
+	"Elfe": ["lumber_camp", "farm", "workshop", "warehouse", "watch_post", "quarry", "market", "forge"],
+	"Orc": ["quarry", "forge", "warehouse", "market", "lumber_camp", "workshop", "watch_post", "farm"],
+	"Gobelin": ["workshop", "lumber_camp", "farm", "market", "warehouse", "quarry", "watch_post", "forge"]
 }
 const BUILDING_COSTS := {
 	"farm": {"wood": 4.0, "materials": 2.0},
 	"market": {"wood": 6.0, "materials": 3.0},
 	"forge": {"wood": 4.0, "materials": 6.0},
 	"warehouse": {"wood": 5.0, "materials": 4.0},
-	"workshop": {"wood": 5.0, "materials": 3.0}
+	"workshop": {"wood": 5.0, "materials": 3.0},
+	"lumber_camp": {"wood": 4.0, "materials": 2.0},
+	"quarry": {"wood": 4.0, "materials": 4.0},
+	"watch_post": {"wood": 5.0, "materials": 2.0}
+}
+const JOB_BUILDINGS := {
+	"cultivateur": "farm",
+	"cultivatrice": "farm",
+	"herboriste": "farm",
+	"cueilleur": "farm",
+	"chasseur": "farm",
+	"artisan": "workshop",
+	"artisane": "workshop",
+	"inventeur": "workshop",
+	"artisan du bois": "lumber_camp",
+	"collecteur": "lumber_camp",
+	"tailleur de pierre": "quarry",
+	"forgeron": "forge",
+	"marchand": "market",
+	"marchande": "market",
+	"bâtisseur": "construction_yard",
+	"bâtisseuse": "construction_yard",
+	"bâtisseur sylvestre": "construction_yard",
+	"bâtisseur gobelin": "construction_yard",
+	"éclaireur": "watch_post"
 }
 
 const FOUNDING_CHRONICLE := [
@@ -75,10 +100,10 @@ func create_settlements() -> Array[Dictionary]:
 		"Trou-Vert": {"food": 8.0, "wood": 6.0, "materials": 3.0, "goods": 0.0}
 	}
 	return [
-		{"id": "humans", "race": "Humain", "name": "Clairval", "center": Vector2(990.0, 765.0), "color": Color("#b77d52"), "houses": 2, "buildings": []},
-		{"id": "elves", "race": "Elfe", "name": "Feuillelune", "center": Vector2(620.0, 480.0), "color": Color("#668b63"), "houses": 2, "buildings": []},
-		{"id": "orcs", "race": "Orc", "name": "Rochebrune", "center": Vector2(1650.0, 585.0), "color": Color("#98704f"), "houses": 2, "buildings": []},
-		{"id": "goblins", "race": "Gobelin", "name": "Trou-Vert", "center": Vector2(1215.0, 1060.0), "color": Color("#8b78a8"), "houses": 1, "buildings": []}
+		{"id": "humans", "race": "Humain", "name": "Clairval", "center": Vector2(990.0, 765.0), "color": Color("#b77d52"), "houses": 2, "buildings": ["construction_yard"]},
+		{"id": "elves", "race": "Elfe", "name": "Feuillelune", "center": Vector2(620.0, 480.0), "color": Color("#668b63"), "houses": 2, "buildings": ["construction_yard"]},
+		{"id": "orcs", "race": "Orc", "name": "Rochebrune", "center": Vector2(1650.0, 585.0), "color": Color("#98704f"), "houses": 2, "buildings": ["construction_yard"]},
+		{"id": "goblins", "race": "Gobelin", "name": "Trou-Vert", "center": Vector2(1215.0, 1060.0), "color": Color("#8b78a8"), "houses": 1, "buildings": ["construction_yard"]}
 	]
 
 
@@ -115,7 +140,7 @@ func assign_society(villagers: Array) -> void:
 				villager.rivalries.append(other.identifier)
 
 
-func advance_society(villagers: Array, delta: float, settlements: Array[Dictionary]) -> void:
+func advance_society(villagers: Array, delta: float, settlements: Array[Dictionary]) -> Array[Dictionary]:
 	social_timer += delta
 	if social_timer >= 3.0:
 		social_timer = 0.0
@@ -130,6 +155,184 @@ func advance_society(villagers: Array, delta: float, settlements: Array[Dictiona
 	if construction_timer >= 15.0:
 		construction_timer = 0.0
 		_advance_construction(villagers, settlements)
+
+	population_timer += delta
+	if population_timer >= 90.0:
+		population_timer = 0.0
+		return _advance_population(villagers, settlements)
+	return []
+
+
+func get_worker_assignment(villager, settlement: Dictionary) -> Dictionary:
+	if settlement.is_empty():
+		return {}
+	var profession := str(villager.job).to_lower()
+	var building_type := str(JOB_BUILDINGS.get(profession, ""))
+	if building_type.is_empty():
+		return {}
+	var resource_type := ""
+	var activity := "working"
+	if building_type == "farm":
+		resource_type = "food"
+		activity = "cultivating"
+	elif building_type == "lumber_camp":
+		resource_type = "wood"
+		activity = "chopping"
+	elif building_type == "quarry":
+		resource_type = "stone"
+		activity = "mining"
+	elif building_type == "forge":
+		resource_type = "stone"
+		activity = "forging"
+	elif building_type == "workshop":
+		resource_type = "wood"
+		activity = "crafting"
+	elif building_type == "market":
+		activity = "trading"
+	elif building_type == "watch_post":
+		resource_type = "food"
+		activity = "scouting"
+	elif building_type == "construction_yard":
+		activity = "building"
+		var stock: Dictionary = settlement_economies.get(villager.settlement_name, {})
+		var race := str(settlement.get("race", "Humain"))
+		var next_building := _get_next_building(race, settlement.get("buildings", []))
+		var next_cost: Dictionary = BUILDING_COSTS.get(next_building, {"wood": 4.0, "materials": 3.0})
+		if float(stock.get("food", 0.0)) < 12.0:
+			resource_type = "food"
+		elif float(stock.get("wood", 0.0)) < float(next_cost.get("wood", 4.0)):
+			resource_type = "wood"
+		elif float(stock.get("materials", 0.0)) < float(next_cost.get("materials", 3.0)):
+			resource_type = "stone"
+		elif float(stock.get("wood", 0.0)) < float(stock.get("materials", 0.0)):
+			resource_type = "wood"
+		else:
+			resource_type = "stone"
+	return {
+		"building_type": building_type,
+		"resource_type": resource_type,
+		"activity": activity,
+		"building_available": (settlement.get("buildings", []) as Array).has(building_type)
+	}
+
+
+func resolve_villager_logistics(villager, resource_nodes: Array[Dictionary]) -> void:
+	if villager.pending_harvest:
+		var harvested := 0.0
+		for node_index in range(resource_nodes.size()):
+			var node: Dictionary = resource_nodes[node_index]
+			if str(node.get("id", "")) != villager.resource_node_id:
+				continue
+			harvested = minf(4.0, float(node.get("amount", 0.0)))
+			node["amount"] = maxf(0.0, float(node.get("amount", 0.0)) - harvested)
+			resource_nodes[node_index] = node
+			break
+		villager.pending_harvest = false
+		if harvested > 0.0:
+			villager.carried_resource = villager.assigned_resource_type
+			villager.carried_amount = harvested
+			villager.work_state = "to_stockpile"
+			villager._remember("J'emporte " + str(int(harvested)) + " unité(s) de " + villager.carried_resource + " vers le village.")
+		else:
+			villager.work_state = "waiting_for_resource"
+			villager.action_timer = 4.0
+
+	if villager.pending_delivery:
+		var stock: Dictionary = settlement_economies.get(villager.settlement_name, {})
+		if not stock.is_empty() and villager.carried_amount > 0.0:
+			var resource_key := "materials" if villager.carried_resource == "stone" else villager.carried_resource
+			var storage_limit := 100.0 if float(stock.get("storage_limit", 50.0)) >= 100.0 else 50.0
+			stock[resource_key] = minf(storage_limit, float(stock.get(resource_key, 0.0)) + villager.carried_amount)
+			settlement_economies[villager.settlement_name] = stock
+			villager._remember("Je dépose " + str(int(villager.carried_amount)) + " unité(s) de " + villager.carried_resource + " dans le stock.")
+		villager.carried_resource = ""
+		villager.carried_amount = 0.0
+		villager.pending_delivery = false
+		villager.work_state = "return_to_building"
+
+
+func _advance_population(villagers: Array, settlements: Array[Dictionary]) -> Array[Dictionary]:
+	var new_residents: Array[Dictionary] = []
+	var next_identifier := 0
+	for villager in villagers:
+		next_identifier = maxi(next_identifier, int(villager.identifier) + 1)
+
+	for settlement in settlements:
+		var settlement_name := str(settlement["name"])
+		var population := 0
+		for villager in villagers:
+			if villager.settlement_name == settlement_name:
+				population += 1
+		var housing_capacity := int(settlement.get("houses", 1)) * 2
+		if population >= housing_capacity or not settlement_economies.has(settlement_name):
+			continue
+		var stock: Dictionary = settlement_economies[settlement_name]
+		if float(stock["food"]) < 12.0 or float(stock["wood"]) < 8.0 or float(stock["materials"]) < 4.0:
+			continue
+		if (settlement.get("buildings", []) as Array).is_empty():
+			continue
+
+		stock["food"] = float(stock["food"]) - 6.0
+		stock["wood"] = float(stock["wood"]) - 2.0
+		stock["materials"] = float(stock["materials"]) - 1.0
+		settlement_economies[settlement_name] = stock
+		new_residents.append(_make_resident_data(next_identifier, str(settlement["race"]), settlement["center"]))
+		next_identifier += 1
+	return new_residents
+
+
+func _make_resident_data(identifier: int, settlement_race: String, center: Vector2) -> Dictionary:
+	var race := settlement_race
+	var skin := Color("#d9a477")
+	var clothes := Color("#4c78a8")
+	var hair := Color("#49352b")
+	match settlement_race:
+		"Humain":
+			race = "Humaine" if identifier % 2 == 1 else "Humain"
+			skin = Color("#e6b58b") if identifier % 2 == 1 else Color("#c98d67")
+			clothes = Color("#a85d55") if identifier % 2 == 1 else Color("#4c78a8")
+		"Elfe":
+			skin = Color("#e3c6a0")
+			clothes = Color("#4e8a62")
+			hair = Color("#d5bd75") if identifier % 2 == 0 else Color("#8b6947")
+		"Orc":
+			skin = Color("#91ad67")
+			clothes = Color("#80533d")
+			hair = Color("#352f2b")
+		"Gobelin":
+			skin = Color("#91b66a")
+			clothes = Color("#9271a6")
+			hair = Color("#51433a")
+	return {
+		"id": identifier,
+		"name": "Habitant %02d" % (identifier + 1),
+		"race": race,
+		"position": center + Vector2(float(posmod(identifier, 3) - 1) * 12.0, 38.0 + float(posmod(identifier, 2)) * 8.0),
+		"skin": skin,
+		"clothes": clothes,
+		"hair": hair,
+		"curiosity": 0.45 + float(posmod(identifier * 7, 45)) / 100.0,
+		"sociability": 0.45 + float(posmod(identifier * 11, 45)) / 100.0,
+		"courage": 0.40 + float(posmod(identifier * 13, 50)) / 100.0
+	}
+
+
+func assign_new_villager(villager, all_villagers: Array) -> void:
+	var culture: Dictionary = RACE_CULTURES.get(villager.race, RACE_CULTURES["Humain"])
+	villager.culture_name = str(culture["people_name"])
+	villager.cultural_values = str(culture["values"])
+	villager.settlement_name = str(culture["village_name"])
+	villager.house_color = culture["house_color"]
+	var jobs: Array = culture["jobs"]
+	villager.job = str(jobs[int(villager.identifier) % jobs.size()])
+	villager._remember("Mon peuple valorise " + villager.cultural_values + ".")
+	villager._remember("Mon métier est : " + villager.job + ".")
+	for other in all_villagers:
+		if other.identifier == villager.identifier:
+			continue
+		var opinion := 0.55 if other.race == villager.race else 0.15
+		villager.relationships[other.identifier] = opinion
+		other.relationships[villager.identifier] = opinion
 
 
 func _advance_relationships(villagers: Array) -> void:
@@ -158,54 +361,40 @@ func _advance_relationships(villagers: Array) -> void:
 
 
 func _advance_economies(villagers: Array, settlements: Array[Dictionary]) -> void:
-	# A villager produces resources only while physically at their workplace.
+	# Production now requires a worker at the correct building.
 	for villager in villagers:
-		if not settlement_economies.has(villager.settlement_name):
+		if not villager.is_working or not settlement_economies.has(villager.settlement_name):
 			continue
 		var stock: Dictionary = settlement_economies[villager.settlement_name]
-		if villager.is_working:
-			stock["food"] = float(stock["food"]) + 0.25
-			var profession: String = str(villager.job).to_lower()
-			if profession.contains("cultivateur") or profession.contains("cultivatrice"):
-				stock["food"] = float(stock["food"]) + 1.4
-			elif profession.contains("herboriste") or profession.contains("cueilleur") or profession.contains("chasseur"):
-				stock["food"] = float(stock["food"]) + 0.8
-			elif profession.contains("collecteur"):
-				stock["wood"] = float(stock["wood"]) + 0.7
-			elif profession.contains("tailleur") or profession.contains("forgeron"):
-				stock["materials"] = float(stock["materials"]) + 0.8
-			elif profession.contains("artisan") or profession.contains("inventeur") or profession.contains("réparateur"):
-				stock["goods"] = float(stock["goods"]) + 0.6
-			elif profession.contains("bâtisseur") or profession.contains("bâtisseuse"):
-				stock["materials"] = float(stock["materials"]) + 0.5
-				stock["wood"] = float(stock["wood"]) + 0.3
+		match str(villager.activity):
+			"forging":
+				if float(stock["materials"]) >= 0.4:
+					stock["materials"] = float(stock["materials"]) - 0.4
+					stock["goods"] = float(stock["goods"]) + 0.7
+			"crafting":
+				if float(stock["wood"]) >= 0.3:
+					stock["wood"] = float(stock["wood"]) - 0.3
+					stock["goods"] = float(stock["goods"]) + 0.5
+			"trading":
+				if float(stock["food"]) >= 0.5:
+					stock["food"] = float(stock["food"]) - 0.5
+					stock["goods"] = float(stock["goods"]) + 0.3
 		settlement_economies[villager.settlement_name] = stock
 
-	# Completed buildings still provide their current village-level effects.
 	for settlement in settlements:
 		var settlement_name := str(settlement["name"])
 		if not settlement_economies.has(settlement_name):
 			continue
 		var stock: Dictionary = settlement_economies[settlement_name]
-		var buildings: Array = settlement.get("buildings", [])
-		if buildings.has("farm"):
-			stock["food"] = float(stock["food"]) + 1.5
-		if buildings.has("market"):
-			stock["goods"] = float(stock["goods"]) + 0.35
-		if buildings.has("workshop") and float(stock["wood"]) >= 0.3:
-			stock["wood"] = float(stock["wood"]) - 0.3
-			stock["goods"] = float(stock["goods"]) + 0.5
-		if buildings.has("forge") and float(stock["materials"]) >= 0.5:
-			stock["materials"] = float(stock["materials"]) - 0.5
-			stock["goods"] = float(stock["goods"]) + 0.8
-		var storage_limit := 100.0 if buildings.has("warehouse") else 50.0
+		var storage_limit := 100.0 if (settlement.get("buildings", []) as Array).has("warehouse") else 50.0
 		stock["food"] = minf(float(stock["food"]), storage_limit)
 		stock["wood"] = minf(float(stock["wood"]), storage_limit)
 		stock["materials"] = minf(float(stock["materials"]), storage_limit)
 		stock["goods"] = minf(float(stock["goods"]), storage_limit)
+		stock["storage_limit"] = storage_limit
 		settlement_economies[settlement_name] = stock
 
-	# Every resident consumes food, whether working or resting.
+	# Every inhabitant consumes food, including builders and workers on a break.
 	for villager in villagers:
 		if not settlement_economies.has(villager.settlement_name):
 			continue
@@ -248,7 +437,12 @@ func _advance_construction(villagers: Array, settlements: Array[Dictionary]) -> 
 					villager._remember("Un nouveau bâtiment, " + _building_display_name(next_building) + ", ouvre dans mon village.")
 			continue
 
-		if int(settlement["houses"]) >= 6:
+		var village_population := 0
+		for resident in villagers:
+			if resident.settlement_name == settlement_name:
+				village_population += 1
+		var current_houses := int(settlement["houses"])
+		if current_houses >= 8 or village_population < current_houses * 2:
 			continue
 		var wood_cost := 5.0
 		var material_cost := 3.0
@@ -273,7 +467,7 @@ func _get_next_building(race: String, existing: Array) -> String:
 
 
 func _building_display_name(building: String) -> String:
-	var names := {"farm": "une ferme", "market": "un marché", "forge": "une forge", "warehouse": "un entrepôt", "workshop": "un atelier"}
+	var names := {"farm": "une ferme", "market": "un marché", "forge": "une forge", "warehouse": "un entrepôt", "workshop": "un atelier", "lumber_camp": "un camp de bûcherons", "quarry": "une carrière", "watch_post": "un poste de guet", "construction_yard": "un chantier"}
 	return str(names.get(building, "un bâtiment"))
 
 
