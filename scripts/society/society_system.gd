@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Small deterministic culture and settlement layer for the first island society.
+## Deterministic culture, settlement and economy layer for the first continent.
 
 const RACE_CULTURES := {
 	"Humain": {
@@ -47,9 +47,9 @@ var construction_events: Array[String] = []
 var settlement_economies: Dictionary = {}
 
 const FOUNDING_CHRONICLE := [
-	{"year": 1, "title": "Le premier rivage", "text": "Les premiers habitants découvrent une île inconnue."},
-	{"year": 2, "title": "Les peuples se rencontrent", "text": "Humains, elfes, orcs et gobelin commencent à partager le territoire."},
-	{"year": 3, "title": "Les premiers foyers", "text": "Chaque peuple choisit un lieu où établir son foyer."}
+	{"year": 1, "title": "Le premier rivage", "text": "Les premiers habitants découvrent un vaste continent inconnu."},
+	{"year": 2, "title": "Les peuples se rencontrent", "text": "Humains, elfes, orcs et gobelins commencent à explorer le continent."},
+	{"year": 3, "title": "Les premiers foyers", "text": "Chaque peuple fonde un premier village dans la région occidentale."}
 ]
 
 
@@ -61,10 +61,10 @@ func create_settlements() -> Array[Dictionary]:
 		"Trou-Vert": {"food": 8.0, "wood": 6.0, "materials": 3.0, "goods": 0.0}
 	}
 	return [
-		{"id": "humans", "race": "Humain", "name": "Clairval", "center": Vector2(430.0, 270.0), "color": Color("#b77d52"), "houses": 2},
-		{"id": "elves", "race": "Elfe", "name": "Feuillelune", "center": Vector2(385.0, 215.0), "color": Color("#668b63"), "houses": 2},
-		{"id": "orcs", "race": "Orc", "name": "Rochebrune", "center": Vector2(545.0, 325.0), "color": Color("#98704f"), "houses": 2},
-		{"id": "goblins", "race": "Gobelin", "name": "Trou-Vert", "center": Vector2(510.0, 365.0), "color": Color("#8b78a8"), "houses": 1}
+		{"id": "humans", "race": "Humain", "name": "Clairval", "center": Vector2(980.0, 1080.0), "color": Color("#b77d52"), "houses": 2},
+		{"id": "elves", "race": "Elfe", "name": "Feuillelune", "center": Vector2(830.0, 955.0), "color": Color("#668b63"), "houses": 2},
+		{"id": "orcs", "race": "Orc", "name": "Rochebrune", "center": Vector2(1190.0, 1190.0), "color": Color("#98704f"), "houses": 2},
+		{"id": "goblins", "race": "Gobelin", "name": "Trou-Vert", "center": Vector2(1090.0, 1290.0), "color": Color("#8b78a8"), "houses": 1}
 	]
 
 
