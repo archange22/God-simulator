@@ -382,10 +382,14 @@ func _advance_construction(villagers: Array, settlements: Array[Dictionary]) -> 
 			continue
 
 		var development := float(settlement.get("development", 0.0))
+		var current_houses := int(settlement["houses"])
 		var population_houses := maxi(1, int(ceil(float(population) / 2.0)))
 		var prosperity_bonus := int(floor(development / 16.0))
 		var target_house_count := mini(6, population_houses + prosperity_bonus)
-		if int(settlement["houses"]) >= target_house_count:
+		# Once every existing bed is occupied, prosperity can unlock another house.
+		if population >= current_houses * 2 and development >= 2.0:
+			target_house_count = maxi(target_house_count, mini(6, current_houses + 1))
+		if current_houses >= target_house_count:
 			continue
 		if float(stock["wood"]) < 5.0 or float(stock["materials"]) < 3.0:
 			continue
