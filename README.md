@@ -75,8 +75,8 @@ The main scene is `scenes/world/world.tscn`.
 ## Development roadmap
 
 1. Large continent, four regions, first inhabitants and village economies
-2. Progressive visible construction sites with builders who deliver materials
-3. Functional profession tasks, more building types and resource gathering
+2. Staged construction sites with visible progress, scaffolding and material placement
+3. Deeper production chains, carts, inter-village logistics and resource balancing
 4. Deeper culture, family trees and a persistent historical chronicle
 5. Trade and diplomacy between peoples
 6. Faith, spiritual leaders and first divine interventions
@@ -87,7 +87,7 @@ The initial prototype is offline-first and uses no paid API.
 
 ## Pixel-art character atlas
 
-The current world renderer generates a compact RGBA pixel-art atlas at runtime for the four founding races. Each race has four facing directions and two walking frames. Villagers switch direction from their movement vector and animate only while moving. The atlas is generated in memory, so no external image download or import step is required.
+The current world renderer generates a compact RGBA pixel-art atlas at runtime for the four founding races. Each race has four facing directions and two frames. Villagers switch direction from their movement vector and animate while walking or working. The atlas is generated in memory, so no external image download or import step is required.
 
 This is an initial character-rendering milestone, not final production art. The next visual milestones are richer race-specific silhouettes, proper terrain autotiles, and building/environment sprite atlases. Validate the rendering in Godot 4.7 on Android and desktop before treating the change as runtime-verified.
 
@@ -108,7 +108,7 @@ Forest trees now use four deterministic silhouettes with separate foliage palett
 
 ## Living village gardens
 
-Human vegetable plots and elven herb beds now show three visual growth stages. Individual plants use staggered timing so the whole garden does not change in sync. This is a visual growth cycle only: crop production is not yet connected to the village economy, and the cycle still needs runtime validation in Godot 4.7.
+Human vegetable plots and elven herb beds now show three visual growth stages. Individual plants use staggered timing so the whole garden does not change in sync. This decorative cycle is not yet linked plant-by-plant to the economy; actual food is collected from separate resource points through the villager harvesting and delivery system. Runtime validation in Godot 4.7 is still required.
 
 ## Distinct village architecture
 
