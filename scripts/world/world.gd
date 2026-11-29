@@ -467,6 +467,7 @@ func _draw() -> void:
 	_draw_continent()
 	_draw_biomes()
 	_draw_terrain_tiles()
+	_draw_region_labels()
 	_draw_lakes_and_river()
 	_draw_mountains()
 	_draw_grass_details()
@@ -561,6 +562,16 @@ func _draw_biomes() -> void:
 	])
 	draw_colored_polygon(far_eastern_plain, Color("#829d56"))
 
+
+
+
+
+
+
+
+
+
+func _draw_region_labels() -> void:
 	_draw_region_label(Vector2(425, 355), "FORÊT DES MURMURES", Color("#d6e3b0"))
 	_draw_region_label(Vector2(1150, 190), "LES HAUTES-CIMES", Color("#e7e1c7"))
 	_draw_region_label(Vector2(1790, 930), "TERRES DORÉES", Color("#f2dfae"))
@@ -569,6 +580,7 @@ func _draw_biomes() -> void:
 	_draw_region_label(Vector2(780, 2320), "BOIS DU SUD", Color("#d6e3b0"))
 	_draw_region_label(Vector2(3860, 1740), "PLATEAU DES SABLES", Color("#f2dfae"))
 	_draw_region_label(Vector2(1740, 2370), "MARAIS DU SUD", Color("#d4e0bd"))
+
 
 func _draw_region_label(position: Vector2, value: String, color: Color) -> void:
 	draw_string(ThemeDB.fallback_font, position, value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, color)
