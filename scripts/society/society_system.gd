@@ -170,6 +170,7 @@ func get_worker_assignment(villager, settlement: Dictionary) -> Dictionary:
 	var building_type := str(JOB_BUILDINGS.get(profession, ""))
 	if building_type.is_empty():
 		return {}
+	var current_buildings: Array = settlement.get("buildings", [])
 	var resource_type := ""
 	var activity := "working"
 	if building_type == "farm":
@@ -212,7 +213,7 @@ func get_worker_assignment(villager, settlement: Dictionary) -> Dictionary:
 		"building_type": building_type,
 		"resource_type": resource_type,
 		"activity": activity,
-		"building_available": (settlement.get("buildings", []) as Array).has(building_type)
+		"building_available": current_buildings.has(building_type)
 	}
 
 
@@ -269,7 +270,8 @@ func _advance_population(villagers: Array, settlements: Array[Dictionary]) -> Ar
 		var stock: Dictionary = settlement_economies[settlement_name]
 		if float(stock["food"]) < 12.0 or float(stock["wood"]) < 8.0 or float(stock["materials"]) < 4.0:
 			continue
-		if (settlement.get("buildings", []) as Array).is_empty():
+		var settlement_buildings: Array = settlement.get("buildings", [])
+		if settlement_buildings.is_empty():
 			continue
 
 		stock["food"] = float(stock["food"]) - 6.0
@@ -386,7 +388,8 @@ func _advance_economies(villagers: Array, settlements: Array[Dictionary]) -> voi
 		if not settlement_economies.has(settlement_name):
 			continue
 		var stock: Dictionary = settlement_economies[settlement_name]
-		var storage_limit := 100.0 if (settlement.get("buildings", []) as Array).has("warehouse") else 50.0
+		var settlement_buildings: Array = settlement.get("buildings", [])
+		var storage_limit := 100.0 if settlement_buildings.has("warehouse") else 50.0
 		stock["food"] = minf(float(stock["food"]), storage_limit)
 		stock["wood"] = minf(float(stock["wood"]), storage_limit)
 		stock["materials"] = minf(float(stock["materials"]), storage_limit)
