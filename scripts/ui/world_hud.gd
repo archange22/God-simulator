@@ -6,6 +6,7 @@ signal zoom_requested(factor: float)
 signal center_requested
 signal status_visibility_toggled(visible: bool)
 signal system_menu_toggled(is_open: bool)
+signal settlement_selected(settlement_name: String)
 
 const SETTINGS_PATH := "user://god_simulator_settings.cfg"
 const LAYOUT_LEFT := "left"
@@ -26,6 +27,13 @@ var status_button: Button
 var controls_panel: PanelContainer
 var system_panel: PanelContainer
 var layout_picker: OptionButton
+var population_panel: PanelContainer
+var population_village_picker: OptionButton
+var population_summary_label: Label
+var population_family_label: Label
+var population_list: ItemList
+var population_data: Dictionary = {}
+var population_panel_open := false
 
 
 func _ready() -> void:
@@ -70,6 +78,10 @@ func _build_gameplay_controls() -> void:
 	status_button = _make_button("Infos : ON", Vector2(116.0, 40.0))
 	status_button.pressed.connect(_on_status_pressed)
 	controls_column.add_child(status_button)
+
+	var population_button := _make_button("Population", Vector2(116.0, 40.0))
+	population_button.pressed.connect(toggle_population_panel)
+	controls_column.add_child(population_button)
 
 	system_panel = _make_panel()
 	system_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -122,6 +134,116 @@ func _build_gameplay_controls() -> void:
 	system_column.add_child(close_button)
 
 	layout_picker.select(_layout_to_index(control_layout))
+	_build_population_panel()
+
+
+func _build_population_panel() -> void:
+	population_panel = _make_panel()
+	population_panel.set_anchors_preset(Control.PRESET_CENTER)
+	population_panel.offset_left = -270.0
+	population_panel.offset_top = -220.0
+	population_panel.offset_right = 270.0
+	population_panel.offset_bottom = 220.0
+	population_panel.custom_minimum_size = Vector2(540.0, 440.0)
+	population_panel.visible = false
+	add_child(population_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 7)
+	population_panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "REGISTRE DE LA POPULATION"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color", Color("#f5e7c7"))
+	heading.add_theme_font_size_override("font_size", 19)
+	column.add_child(heading)
+	population_village_picker = OptionButton.new()
+	population_village_picker.item_selected.connect(_on_population_village_selected)
+	column.add_child(population_village_picker)
+	population_summary_label = Label.new()
+	population_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	population_summary_label.add_theme_color_override("font_color", Color("#e1d5b7"))
+	column.add_child(population_summary_label)
+	var resident_heading := Label.new()
+	resident_heading.text = "HABITANTS — métier, race et famille"
+	resident_heading.add_theme_color_override("font_color", Color("#f5e7c7"))
+	column.add_child(resident_heading)
+	population_list = ItemList.new()
+	population_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	population_list.custom_minimum_size = Vector2(500.0, 175.0)
+	population_list.add_theme_font_size_override("font_size", 13)
+	column.add_child(population_list)
+	population_family_label = Label.new()
+	population_family_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	population_family_label.add_theme_color_override("font_color", Color("#d8cfae"))
+	population_family_label.custom_minimum_size = Vector2(0.0, 42.0)
+	column.add_child(population_family_label)
+	var close_button := _make_button("Fermer le registre", Vector2(500.0, 36.0))
+	close_button.pressed.connect(toggle_population_panel)
+	column.add_child(close_button)
+
+
+func toggle_population_panel() -> void:
+	population_panel_open = not population_panel_open
+	if population_panel != null:
+		population_panel.visible = population_panel_open
+
+
+func set_population_data(data: Dictionary) -> void:
+	population_data = data
+	if population_village_picker == null:
+		return
+	var villages: Array = data.get("villages", [])
+	var previous_name := selected_settlement
+	population_village_picker.clear()
+	var selected_index := 0
+	for index in range(villages.size()):
+		var village: Dictionary = villages[index]
+		var village_name := str(village.get("name", "Village"))
+		population_village_picker.add_item(village_name + " (" + str(village.get("population", 0)) + ")")
+		if village_name == previous_name:
+			selected_index = index
+	if not villages.is_empty():
+		population_village_picker.select(selected_index)
+		_render_population_village(selected_index)
+
+
+func _on_population_village_selected(index: int) -> void:
+	var villages: Array = population_data.get("villages", [])
+	if index < 0 or index >= villages.size():
+		return
+	var village_name := str(villages[index].get("name", "Village"))
+	selected_settlement = village_name
+	_render_population_village(index)
+	settlement_selected.emit(village_name)
+
+
+func _render_population_village(index: int) -> void:
+	var villages: Array = population_data.get("villages", [])
+	if index < 0 or index >= villages.size():
+		return
+	var village: Dictionary = villages[index]
+	var population := int(village.get("population", 0))
+	var change := int(village.get("change", 0))
+	var change_text := "+" + str(change) if change > 0 else str(change)
+	population_summary_label.text = str(village.get("name", "Village")) + " — " + str(village.get("race", "")) + "\nPopulation : " + str(population) + " | Niveau : " + str(village.get("level", 1)) + " | Naissances : " + str(village.get("births", 0)) + " | Évolution : " + change_text
+	population_list.clear()
+	var families: Dictionary = village.get("families", {})
+	var professions: Dictionary = village.get("professions", {})
+	for resident in population_data.get("residents", []):
+		if str(resident.get("village", "")) != str(village.get("name", "")):
+			continue
+		var parent_text := ""
+		var parents: Array = resident.get("parents", [])
+		if not parents.is_empty():
+			parent_text = " — Parents : " + str(parents)
+		population_list.add_item(str(resident.get("name", "")) + " — " + str(resident.get("race", "")) + " — " + str(resident.get("job", "")) + " — " + str(resident.get("family", "")) + parent_text)
+	var family_text := "Familles :"
+	for family_name in families.keys():
+		family_text += "\n" + str(family_name) + " (" + str(families[family_name]) + " membre(s))"
+	var profession_text := "Métiers :"
+	for job_name in professions.keys():
+		profession_text += "\n" + str(job_name) + " : " + str(professions[job_name])
+	population_family_label.text = family_text + "\n" + profession_text
 
 
 func _make_panel() -> PanelContainer:
