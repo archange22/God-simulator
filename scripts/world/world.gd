@@ -11,7 +11,6 @@ const WATER_REDRAW_INTERVAL := 0.05
 const AMBIENCE_SAMPLE_RATE := 22050
 const AMBIENCE_DURATION := 6.0
 const VillagerAgent = preload("res://scripts/characters/villager.gd")
-const VillagerAgent = preload("res://scripts/characters/villager.gd")
 
 var island_outline := PackedVector2Array()
 var beach_details: Array[Vector2] = []
@@ -24,13 +23,11 @@ var water_time := 0.0
 var redraw_accumulator := 0.0
 var ambience_player: AudioStreamPlayer
 var villagers: Array = []
-var villagers: Array = []
 
 
 func _ready() -> void:
 	_build_island_outline()
 	_build_decoration()
-	_build_villagers()
 	_build_villagers()
 	# Headless CI has no real audio output; avoid playback being cut off at shutdown.
 	if DisplayServer.get_name() != "headless":
@@ -46,9 +43,6 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	for villager in villagers:
-		villager.advance(delta, Rect2(Vector2(285.0, 175.0), Vector2(390.0, 200.0)))
-	redraw_accumulator += delta
 	for villager in villagers:
 		villager.advance(delta, Rect2(Vector2(285.0, 175.0), Vector2(390.0, 200.0)))
 	redraw_accumulator += delta
@@ -306,7 +300,7 @@ func _draw_shore_foam() -> void:
 		var angle := TAU * float(i) / 18.0
 		var pulse := sin(water_time * 1.7 + float(i) * 1.9) * 2.0
 		var radius := 1.015 + pulse * 0.001
-		var p := CENTER + Vector2(cos(angle) * 252.0 * radius, sin(angle) * 181.0 * radius)
+		var p := CENTER + Vector2(cos(angle) * 286.0 * radius, sin(angle) * 199.0 * radius)
 		var foam_color := Color("#f4e4bd")
 		foam_color.a = 0.48 + 0.22 * sin(water_time * 2.0 + float(i))
 		draw_rect(Rect2(p, Vector2(5.0, 2.0)), foam_color)
