@@ -291,8 +291,8 @@ func _draw_butterflies() -> void:
 		var y := base.y + cos(water_time * 1.1 + float(i) * 1.6) * 9.0
 		var flap := 1.0 + absf(sin(water_time * 10.0 + float(i))) * 2.0
 		var wing_color := Color("#e8b85f") if i % 2 == 0 else Color("#d98b75")
-		draw_rect(Rect2(Vector2(x - 3.0, y - flap, 3.0, 3.0)), wing_color)
-		draw_rect(Rect2(Vector2(x + 1.0, y - flap, 3.0, 3.0)), wing_color)
+		draw_rect(Rect2(Vector2(x - 3.0, y - flap), Vector2(3.0, 3.0)), wing_color)
+		draw_rect(Rect2(Vector2(x + 1.0, y - flap), Vector2(3.0, 3.0)), wing_color)
 		draw_rect(Rect2(Vector2(x, y - 1.0), Vector2(2.0, 5.0)), Color("#493d32"))
 
 
