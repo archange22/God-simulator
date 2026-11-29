@@ -182,6 +182,12 @@ func _build_population_panel() -> void:
 	column.add_child(close_button)
 
 
+func show_population_panel() -> void:
+	population_panel_open = true
+	if population_panel != null:
+		population_panel.visible = true
+
+
 func toggle_population_panel() -> void:
 	population_panel_open = not population_panel_open
 	if population_panel != null:
