@@ -10,6 +10,7 @@ const DETAIL_SEED := 22062026
 const WATER_REDRAW_INTERVAL := 0.05
 const AMBIENCE_SAMPLE_RATE := 22050
 const AMBIENCE_DURATION := 6.0
+const VillagerAgent = preload("res://scripts/characters/villager.gd")
 
 var island_outline := PackedVector2Array()
 var beach_details: Array[Vector2] = []
@@ -21,11 +22,13 @@ var leaf_details: Array[Vector2] = []
 var water_time := 0.0
 var redraw_accumulator := 0.0
 var ambience_player: AudioStreamPlayer
+var villagers: Array = []
 
 
 func _ready() -> void:
 	_build_island_outline()
 	_build_decoration()
+	_build_villagers()
 	# Headless CI has no real audio output; avoid playback being cut off at shutdown.
 	if DisplayServer.get_name() != "headless":
 		_setup_ambience()
@@ -41,6 +44,9 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	redraw_accumulator += delta
+	for villager in villagers:
+		villager.advance(delta, Rect2(Vector2(285.0, 175.0), Vector2(390.0, 200.0)))
+	redraw_accumulator += delta
 	if redraw_accumulator >= WATER_REDRAW_INTERVAL:
 		water_time += redraw_accumulator
 		redraw_accumulator = 0.0
@@ -55,7 +61,7 @@ func _build_island_outline() -> void:
 		wobble += 0.050 * sin(angle * 3.0 + 0.6)
 		wobble += 0.030 * sin(angle * 7.0 - 1.1)
 		wobble += 0.014 * cos(angle * 11.0)
-		island_outline.append(CENTER + Vector2(cos(angle) * 252.0 * wobble, sin(angle) * 181.0 * wobble))
+		island_outline.append(CENTER + Vector2(cos(angle) * 286.0 * wobble, sin(angle) * 199.0 * wobble))
 
 
 func _build_decoration() -> void:
@@ -71,7 +77,7 @@ func _build_decoration() -> void:
 	for i in range(175):
 		var angle := rng.randf_range(0.0, TAU)
 		var radius := rng.randf_range(0.865, 0.945)
-		beach_details.append(CENTER + Vector2(cos(angle) * 252.0 * radius, sin(angle) * 181.0 * radius))
+		beach_details.append(CENTER + Vector2(cos(angle) * 286.0 * radius, sin(angle) * 199.0 * radius))
 
 	for i in range(340):
 		var angle := rng.randf_range(0.0, TAU)
@@ -95,6 +101,23 @@ func _build_decoration() -> void:
 		butterfly_details.append(Vector2(rng.randf_range(350.0, 620.0), rng.randf_range(175.0, 365.0)))
 	for i in range(7):
 		leaf_details.append(Vector2(rng.randf_range(320.0, 640.0), rng.randf_range(150.0, 370.0)))
+
+
+func _build_villagers() -> void:
+	villagers.clear()
+	var residents := [
+		{"id": 0, "name": "Aren", "race": "Humain", "position": Vector2(450, 250), "skin": Color("#d9a477"), "clothes": Color("#4c78a8"), "hair": Color("#49352b"), "curiosity": 0.72, "sociability": 0.82, "courage": 0.48},
+		{"id": 1, "name": "Mira", "race": "Humaine", "position": Vector2(520, 275), "skin": Color("#efc39a"), "clothes": Color("#a85d55"), "hair": Color("#563b2d"), "curiosity": 0.58, "sociability": 0.91, "courage": 0.52},
+		{"id": 2, "name": "Elyra", "race": "Elfe", "position": Vector2(390, 225), "skin": Color("#e3c6a0"), "clothes": Color("#4e8a62"), "hair": Color("#d5bd75"), "curiosity": 0.96, "sociability": 0.55, "courage": 0.62},
+		{"id": 3, "name": "Thalen", "race": "Elfe", "position": Vector2(580, 235), "skin": Color("#c99d79"), "clothes": Color("#477c78"), "hair": Color("#8b6947"), "curiosity": 0.88, "sociability": 0.66, "courage": 0.7},
+		{"id": 4, "name": "Gor", "race": "Orc", "position": Vector2(425, 315), "skin": Color("#83a65d"), "clothes": Color("#80533d"), "hair": Color("#352f2b"), "curiosity": 0.42, "sociability": 0.48, "courage": 0.94},
+		{"id": 5, "name": "Usha", "race": "Orc", "position": Vector2(550, 335), "skin": Color("#9bb66b"), "clothes": Color("#8c6847"), "hair": Color("#49352b"), "curiosity": 0.51, "sociability": 0.73, "courage": 0.88},
+		{"id": 6, "name": "Pip", "race": "Gobelin", "position": Vector2(485, 355), "skin": Color("#91b66a"), "clothes": Color("#9271a6"), "hair": Color("#51433a"), "curiosity": 0.93, "sociability": 0.61, "courage": 0.31}
+	]
+	for resident in residents:
+		var villager = VillagerAgent.new()
+		villager.setup(resident)
+		villagers.append(villager)
 
 
 func _scaled_outline(scale_x: float, scale_y: float) -> PackedVector2Array:
@@ -127,6 +150,7 @@ func _draw() -> void:
 	_draw_birds()
 	_draw_butterflies()
 	_draw_falling_leaves()
+	_draw_villagers()
 
 
 func _draw_ocean() -> void:
@@ -312,6 +336,30 @@ func _draw_falling_leaves() -> void:
 		var x := base.x + sin(water_time * 2.2 + float(i)) * 8.0
 		var y := base.y + fall
 		draw_rect(Rect2(Vector2(x, y), Vector2(3.0, 2.0)), Color("#b6a34f"))
+
+
+func _draw_villagers() -> void:
+	for villager in villagers:
+		_draw_villager(villager)
+
+
+func _draw_villager(villager) -> void:
+	var p: Vector2 = villager.position
+	_draw_ellipse(p + Vector2(1.0, 7.0), Vector2(5.0, 2.0), Color("#294b39"))
+	draw_rect(Rect2(p + Vector2(-3.0, -2.0), Vector2(7.0, 8.0)), villager.clothing_color)
+	draw_rect(Rect2(p + Vector2(-3.0, -8.0), Vector2(7.0, 6.0)), villager.skin_color)
+	draw_rect(Rect2(p + Vector2(-4.0, -9.0), Vector2(8.0, 3.0)), villager.hair_color)
+	draw_rect(Rect2(p + Vector2(-2.0, 9.0), Vector2(2.0, 3.0)), Color("#493b32"))
+	draw_rect(Rect2(p + Vector2(2.0, 9.0), Vector2(2.0, 3.0)), Color("#493b32"))
+	if villager.race == "Elfe":
+		draw_line(p + Vector2(-3.0, -6.0), p + Vector2(-7.0, -8.0), villager.skin_color, 2.0)
+		draw_line(p + Vector2(3.0, -6.0), p + Vector2(7.0, -8.0), villager.skin_color, 2.0)
+	elif villager.race == "Orc":
+		draw_rect(Rect2(p + Vector2(-3.0, -3.0), Vector2(2.0, 2.0)), Color("#f2e8ce"))
+		draw_rect(Rect2(p + Vector2(3.0, -3.0), Vector2(2.0, 2.0)), Color("#f2e8ce"))
+	elif villager.race == "Gobelin":
+		draw_rect(Rect2(p + Vector2(-5.0, -8.0), Vector2(3.0, 2.0)), villager.skin_color)
+		draw_rect(Rect2(p + Vector2(4.0, -8.0), Vector2(3.0, 2.0)), villager.skin_color)
 
 
 func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
