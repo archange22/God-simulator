@@ -235,8 +235,16 @@ func _get_villager_assignment(villager) -> Dictionary:
 
 
 func _get_nearest_resource_node(villager, resource_type: String) -> Dictionary:
-	var nearest: Dictionary = {}
-	var nearest_distance := INF
+	# Keep the current node while it still contains resources to avoid target switching.
+	for node in resource_nodes:
+		if str(node.get("id", "")) == str(villager.resource_node_id) and str(node.get("type", "")) == resource_type:
+			if float(node.get("amount", 0.0)) >= 0.5:
+				return node
+
+	var nearest_available: Dictionary = {}
+	var available_distance := INF
+	var nearest_depleted: Dictionary = {}
+	var depleted_distance := INF
 	for node in resource_nodes:
 		if str(node.get("settlement_name", "")) != villager.settlement_name:
 			continue
@@ -244,10 +252,16 @@ func _get_nearest_resource_node(villager, resource_type: String) -> Dictionary:
 			continue
 		var node_position: Vector2 = node["position"]
 		var distance := villager.position.distance_squared_to(node_position)
-		if distance < nearest_distance:
-			nearest_distance = distance
-			nearest = node
-	return nearest
+		if float(node.get("amount", 0.0)) >= 0.5:
+			if distance < available_distance:
+				available_distance = distance
+				nearest_available = node
+		elif distance < depleted_distance:
+			depleted_distance = distance
+			nearest_depleted = node
+	if not nearest_available.is_empty():
+		return nearest_available
+	return nearest_depleted
 
 
 func _build_resource_nodes() -> void:
