@@ -778,36 +778,139 @@ func _draw_desert_details() -> void:
 				draw_rect(Rect2(point + Vector2(-3, 3), Vector2(10, 3)), Color("#7e8950"))
 
 func _draw_settlements() -> void:
-	var visible := _visible_world_rect(100.0)
+	var visible := _visible_world_rect(125.0)
 	for settlement in settlements:
 		var center: Vector2 = settlement["center"]
-		if not visible.has_point(center):
+		if not visible.intersects(Rect2(center - Vector2(105.0, 90.0), Vector2(210.0, 180.0))):
 			continue
+		var race := str(settlement.get("race", "Humain"))
 		var house_color: Color = settlement["color"]
 		var count := int(settlement["houses"])
-		_draw_ellipse(center + Vector2(0, 23), Vector2(38, 13), Color("#3b6244"))
+		_draw_village_ground(center, race, house_color)
+		_draw_village_path(center, count, race)
 		for house_index in range(count):
 			var angle := TAU * float(house_index) / 6.0
-			var offset := Vector2(cos(angle) * 24.0, sin(angle) * 18.0)
-			var house_position := center + offset
-			_draw_ellipse(house_position + Vector2(8.0, 13.0), Vector2(11.0, 4.0), Color("#34583b"))
-			draw_rect(Rect2(house_position + Vector2(1.0, 2.0), Vector2(16.0, 12.0)), Color("#b59a70"))
-			draw_rect(Rect2(house_position, Vector2(16.0, 11.0)), Color("#ead8b5"))
-			draw_rect(Rect2(house_position + Vector2(2.0, 3.0), Vector2(12.0, 8.0)), house_color.lightened(0.12))
-			var roof := PackedVector2Array([
-				house_position + Vector2(-3.0, 3.0),
-				house_position + Vector2(8.0, -8.0),
-				house_position + Vector2(19.0, 3.0)
-			])
-			draw_colored_polygon(roof, house_color.darkened(0.28))
-			draw_line(house_position + Vector2(-2.0, 3.0), house_position + Vector2(8.0, -8.0), house_color.lightened(0.20), 2.0)
-			draw_line(house_position + Vector2(8.0, -8.0), house_position + Vector2(18.0, 3.0), house_color.darkened(0.40), 2.0)
-			draw_rect(Rect2(house_position + Vector2(3.0, 5.0), Vector2(3.0, 3.0)), Color("#83b5c0"))
-			draw_rect(Rect2(house_position + Vector2(11.0, 5.0), Vector2(3.0, 3.0)), Color("#83b5c0"))
-			draw_rect(Rect2(house_position + Vector2(7.0, 7.0), Vector2(3.0, 4.0)), Color("#654632"))
+			var offset := Vector2(cos(angle) * 31.0, sin(angle) * 23.0)
+			_draw_village_house(center + offset, house_color, race, house_index)
+		draw_rect(Rect2(center + Vector2(-4.0, -55.0), Vector2(8.0, 8.0)), house_color)
+		draw_string(ThemeDB.fallback_font, center + Vector2(-52.0, -62.0), str(settlement["name"]), HORIZONTAL_ALIGNMENT_LEFT, 150.0, 18, Color("#fff0ca"))
 
-		draw_rect(Rect2(center + Vector2(-4.0, -48.0), Vector2(8.0, 8.0)), house_color)
-		draw_string(ThemeDB.fallback_font, center + Vector2(-48.0, -55.0), str(settlement["name"]), HORIZONTAL_ALIGNMENT_LEFT, 145.0, 18, Color("#fff0ca"))
+
+func _draw_village_ground(center: Vector2, race: String, house_color: Color) -> void:
+	# Each settlement has a small, race-specific communal space.
+	_draw_ellipse(center + Vector2(0, 22), Vector2(76, 43), Color("#3b6244"))
+	_draw_ellipse(center + Vector2(0, 18), Vector2(68, 36), Color("#78945a"))
+	draw_rect(Rect2(center + Vector2(-13, 10), Vector2(26, 17)), Color("#bca879"))
+	draw_rect(Rect2(center + Vector2(-9, 13), Vector2(18, 11)), Color("#d5c18f"))
+	match race:
+		"Elfe":
+			# Herb beds and a small moonlit garden.
+			for i in range(4):
+				var bed := center + Vector2(-65.0 + float(i % 2) * 23.0, 35.0 + float(i / 2) * 15.0)
+				draw_rect(Rect2(bed, Vector2(17, 5)), Color("#765d43"))
+				for leaf in range(3):
+					draw_rect(Rect2(bed + Vector2(2.0 + leaf * 5.0, -3.0), Vector2(3, 4)), Color("#8fc16a"))
+			_draw_ellipse(center + Vector2(55, -28), Vector2(8, 5), Color("#6ba5a0"))
+		"Orc":
+			# Stone-working yard and stacked blocks.
+			for i in range(4):
+				var block := center + Vector2(48.0 + float(i % 2) * 10.0, 25.0 + float(i / 2) * 8.0)
+				draw_rect(Rect2(block, Vector2(9, 7)), Color("#777c75"))
+				draw_rect(Rect2(block + Vector2(1, 1), Vector2(6, 2)), Color("#a8aaa0"))
+			draw_line(center + Vector2(-65, 45), center + Vector2(-45, 30), Color("#a18a68"), 3.0)
+		"Gobelin":
+			# Reclaimed timber and mushroom beds.
+			for i in range(5):
+				var mushroom := center + Vector2(-60.0 + float(i) * 12.0, 39.0 + float(i % 2) * 7.0)
+				draw_rect(Rect2(mushroom + Vector2(3, 2), Vector2(2, 5)), Color("#e0d2a6"))
+				draw_rect(Rect2(mushroom, Vector2(8, 3)), Color("#c36f75"))
+				draw_rect(Rect2(mushroom + Vector2(2, 1), Vector2(2, 1)), Color("#f0d6ad"))
+			draw_rect(Rect2(center + Vector2(48, -32), Vector2(15, 4)), Color("#8b6846"))
+		_:
+			# Human village: a compact vegetable plot.
+			for row in range(3):
+				draw_line(center + Vector2(-65, 30 + row * 7), center + Vector2(-37, 30 + row * 7), Color("#765b3d"), 2.0)
+				for plant in range(4):
+					draw_rect(Rect2(center + Vector2(-63 + plant * 7, 25 + row * 7), Vector2(3, 4)), Color("#86aa54"))
+	_draw_ellipse(center + Vector2(-52, -28), Vector2(7, 4), Color("#34583b"))
+	draw_rect(Rect2(center + Vector2(-55, -43), Vector2(6, 16)), Color("#725037"))
+	draw_rect(Rect2(center + Vector2(-62, -49), Vector2(20, 12)), house_color.darkened(0.10))
+
+
+func _draw_village_path(center: Vector2, house_count: int, race: String) -> void:
+	var path_color := Color("#c4ad7d")
+	if race == "Gobelin":
+		path_color = Color("#a28a65")
+	draw_line(center + Vector2(0, 18), center + Vector2(0, 54), path_color, 8.0)
+	draw_line(center + Vector2(-3, 24), center + Vector2(3, 54), Color("#dfc99a"), 2.0)
+	for i in range(house_count):
+		var angle := TAU * float(i) / 6.0
+		var end_point := center + Vector2(cos(angle) * 31.0, sin(angle) * 23.0) + Vector2(8, 10)
+		draw_line(center + Vector2(0, 18), end_point, path_color, 5.0)
+
+
+func _draw_village_house(position: Vector2, house_color: Color, race: String, house_index: int) -> void:
+	var width := 19.0
+	var height := 14.0
+	var wall := Color("#ead8b5")
+	var roof_color := house_color.darkened(0.28)
+	_draw_ellipse(position + Vector2(9, 15), Vector2(13, 5), Color("#34583b"))
+	match race:
+		"Elfe":
+			# Curved-looking timber cottage with a leaf canopy roof.
+			width = 18.0
+			height = 13.0
+			wall = Color("#c9d2a1")
+			roof_color = Color("#47764c")
+			draw_rect(Rect2(position + Vector2(2, 1), Vector2(15, 13)), wall)
+			draw_rect(Rect2(position + Vector2(4, 3), Vector2(11, 9)), Color("#a8bd82"))
+			var leaf_roof := PackedVector2Array([
+				position + Vector2(-2, 5), position + Vector2(4, -5),
+				position + Vector2(13, -7), position + Vector2(21, 5),
+				position + Vector2(15, 3), position + Vector2(5, 3)
+			])
+			draw_colored_polygon(leaf_roof, roof_color)
+			draw_line(position + Vector2(4, 1), position + Vector2(13, -5), Color("#9fc46b"), 2.0)
+		"Orc":
+			# Heavy stone walls and a broad, dark roof.
+			width = 21.0
+			height = 15.0
+			wall = Color("#8d9185")
+			roof_color = Color("#665b50")
+			draw_rect(Rect2(position + Vector2(1, 1), Vector2(19, 14)), wall)
+			draw_rect(Rect2(position + Vector2(3, 3), Vector2(15, 10)), Color("#a8a99b"))
+			for seam in range(3):
+				draw_line(position + Vector2(3, 5 + seam * 4), position + Vector2(17, 5 + seam * 4), Color("#777d75"), 1.0)
+			draw_rect(Rect2(position + Vector2(-2, -3), Vector2(24, 6)), roof_color)
+			draw_rect(Rect2(position + Vector2(2, -5), Vector2(16, 3)), roof_color.lightened(0.15))
+		"Gobelin":
+			# Low burrow-like hut with patched timber roof.
+			width = 17.0
+			height = 12.0
+			wall = Color("#b5a17b")
+			roof_color = Color("#77604a")
+			draw_rect(Rect2(position + Vector2(3, 3), Vector2(13, 11)), wall)
+			draw_rect(Rect2(position + Vector2(1, 0), Vector2(17, 5)), roof_color)
+			draw_rect(Rect2(position + Vector2(4, -2), Vector2(7, 3)), house_color)
+			draw_rect(Rect2(position + Vector2(10, 1), Vector2(5, 3)), Color("#9b7956"))
+		_:
+			# Human timber-and-plaster cottage with a pitched roof.
+			draw_rect(Rect2(position + Vector2(2, 2), Vector2(16, 12)), wall)
+			draw_rect(Rect2(position + Vector2(4, 4), Vector2(12, 8)), house_color.lightened(0.28))
+			var roof := PackedVector2Array([
+				position + Vector2(-2, 4), position + Vector2(10, -7),
+				position + Vector2(22, 4)
+			])
+			draw_colored_polygon(roof, roof_color)
+			draw_line(position + Vector2(-1, 4), position + Vector2(10, -7), house_color.lightened(0.25), 2.0)
+			draw_line(position + Vector2(10, -7), position + Vector2(21, 4), house_color.darkened(0.42), 2.0)
+
+	# Shared readable details: windows, door and a small roof highlight.
+	draw_rect(Rect2(position + Vector2(5, 7), Vector2(3, 3)), Color("#83b5c0"))
+	draw_rect(Rect2(position + Vector2(width - 7, 7), Vector2(3, 3)), Color("#83b5c0"))
+	draw_rect(Rect2(position + Vector2(width * 0.5 - 1, height - 4), Vector2(3, 5)), Color("#654632"))
+	if race == "Gobelin" and house_index % 2 == 0:
+		draw_rect(Rect2(position + Vector2(2, 6), Vector2(3, 2)), Color("#d9b26e"))
 
 
 func _draw_villagers() -> void:
