@@ -30,6 +30,13 @@ func _ready() -> void:
 	queue_redraw()
 
 
+func _exit_tree() -> void:
+	# Stop playback explicitly before the scene is destroyed to release WAV resources.
+	if ambience_player != null:
+		ambience_player.stop()
+		ambience_player.stream = null
+
+
 func _process(delta: float) -> void:
 	redraw_accumulator += delta
 	if redraw_accumulator >= WATER_REDRAW_INTERVAL:
