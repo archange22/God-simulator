@@ -35,6 +35,18 @@ Current scene features:
 - Decorations generated once from a fixed seed
 - Water and foliage animation redrawn at a limited interval to reduce unnecessary work
 
+## Design direction
+
+God Simulator takes broad inspiration from fantasy civilization-building: a player acting as a distant deity, peoples with distinct cultures, faith as a resource, influential mortal leaders, and societies that develop through their own decisions. The setting, characters, names, events, mechanics and visual identity remain original; this project does not reproduce the webtoon.
+
+Planned systems:
+- Faith generated through belief and meaningful events
+- Limited divine interventions with strategic costs
+- Exceptional inhabitants who can become leaders or spiritual guides
+- Cultural and technological milestones shaped by each people
+- Other divine powers and competing civilizations
+- A persistent chronicle of the world's history
+
 ## Open and run
 
 1. Install Godot 4.7 to match the project feature version.
@@ -55,12 +67,12 @@ The main scene is `scenes/world/world.tscn`.
 
 ## Development roadmap
 
-1. Island, first inhabitants and four founding settlements
-2. Basic village economies and food needs
-3. Functional homes, deeper profession tasks and construction
-4. Deeper culture, family trees and a persistent historical chronicle
-5. Trade, diplomacy and group-level conflicts
-6. Faith generation and first miracle: rain
+1. Island, first inhabitants, village economies and autonomous house construction
+2. Functional profession tasks and more building types
+3. Deeper culture, family trees and a persistent historical chronicle
+4. Trade and diplomacy between peoples
+5. Faith, spiritual leaders and first divine interventions
+6. Rival divine powers and civilization milestones
 7. Local save and load
 
 The initial prototype is offline-first and uses no paid API.
