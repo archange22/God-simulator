@@ -28,7 +28,7 @@ Current scene features:
 - Autonomous house construction when a village has a builder and enough resources
 - Friendships and rivalries that can change when inhabitants meet
 - A short founding chronicle
-- Layered, outlined pixel-art trees with several foliage palettes and subtle sway
+- Four distinct pixel-art tree silhouettes (broadleaf, conifer, rounded and bright woodland), layered foliage palettes, ground shadows and subtle sway
 - More detailed top-down character sprites with race-specific silhouettes and simple walk-cycle animation
 - Houses with layered walls, roof shading, windows and doors
 - Off-screen culling for decorations, mountains and inhabitants to reduce unnecessary drawing work
@@ -95,3 +95,8 @@ This is an initial character-rendering milestone, not final production art. The 
 The continent renderer now builds a compact four-biome tile atlas in memory (grassland, forest floor, sand and marsh). It paints a 32-pixel grid only for cells inside the mainland and within the camera's visible rectangle. Biome labels, rivers, lakes, vegetation, settlements and inhabitants are drawn afterward so they remain visible above the ground layer.
 
 This is a first tiled-surface pass, not yet a full TileMapLayer/autotile editor workflow. Each biome now has four deterministic tile variants selected from world coordinates, reducing obvious repeated patterns without introducing random changes between redraws. A first sandy shoreline transition is now selected for tiles close to ocean or lake water; more detailed coast shapes, riverbank blending and terrain editing remain future work. Runtime validation in Godot 4.7 is still required, especially on Android.
+
+
+## Woodland variety
+
+Forest trees now use four deterministic silhouettes with separate foliage palettes and layered crowns. A small wind sway is applied to the canopy while the trunk and ground shadow stay fixed. Species selection is stable for each generated tree, so the forest does not reshuffle between frames. This is still procedural placeholder art; a hand-authored sprite sheet and in-engine visual/performance validation remain future work.
