@@ -40,6 +40,8 @@ const RACE_CULTURES := {
 	}
 }
 
+var social_timer: float = 0.0
+
 const FOUNDING_CHRONICLE := [
 	{"year": 1, "title": "Le premier rivage", "text": "Les premiers habitants découvrent une île inconnue."},
 	{"year": 2, "title": "Les peuples se rencontrent", "text": "Humains, elfes, orcs et gobelin commencent à partager le territoire."},
@@ -89,6 +91,39 @@ func assign_society(villagers: Array) -> void:
 			villager.relationships[other.identifier] = opinion
 			if opinion < 0.0:
 				villager.rivalries.append(other.identifier)
+
+
+
+func advance_society(villagers: Array, delta: float) -> void:
+	social_timer += delta
+	if social_timer < 3.0:
+		return
+	social_timer = 0.0
+	for villager in villagers:
+		for other in villagers:
+			if villager.identifier == other.identifier:
+				continue
+			var distance := villager.position.distance_to(other.position)
+			if distance > 48.0:
+				continue
+			var opinion := float(villager.relationships.get(other.identifier, 0.0))
+			var change := 0.015 * (villager.sociability + other.sociability)
+			if opinion < 0.0:
+				change *= -0.65
+			opinion = clampf(opinion + change, -1.0, 1.0)
+			villager.relationships[other.identifier] = opinion
+			if opinion <= -0.35 and not villager.rivalries.has(other.identifier):
+				villager.rivalries.append(other.identifier)
+				villager._remember("Une rivalité grandit avec " + other.display_name + ".")
+			elif opinion > -0.1 and villager.rivalries.has(other.identifier):
+				villager.rivalries.erase(other.identifier)
+				villager._remember("La tension avec " + other.display_name + " diminue.")
+			elif opinion >= 0.75 and rng_friendship_roll(villager.identifier, other.identifier):
+				villager._remember("Je commence à faire confiance à " + other.display_name + ".")
+
+
+func rng_friendship_roll(first_id: int, second_id: int) -> bool:
+	return posmod(first_id * 13 + second_id * 7, 5) == 0
 
 
 func get_chronicle() -> Array[Dictionary]:
