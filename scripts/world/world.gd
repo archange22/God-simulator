@@ -10,6 +10,13 @@ const DETAIL_SEED := 29112026
 const REDRAW_INTERVAL := 0.033333
 const SIMULATION_STEP := 0.10
 const MAX_SIMULATION_STEPS_PER_FRAME := 3
+const BUILDING_OFFSETS := [
+	Vector2(-58.0, -20.0), Vector2(58.0, -20.0),
+	Vector2(-58.0, 34.0), Vector2(58.0, 34.0),
+	Vector2(0.0, -72.0), Vector2(0.0, 72.0),
+	Vector2(-105.0, 5.0), Vector2(105.0, 5.0),
+	Vector2(0.0, 108.0)
+]
 const AMBIENCE_SAMPLE_RATE := 22050
 const AMBIENCE_DURATION := 6.0
 const VillagerAgent = preload("res://scripts/characters/villager.gd")
@@ -33,6 +40,7 @@ var forest_trees: Array[Vector2] = []
 var desert_rocks: Array[Vector2] = []
 var ocean_waves: Array[Vector2] = []
 var bird_origins: Array[Vector2] = []
+var resource_nodes: Array[Dictionary] = []
 
 var water_time := 0.0
 var redraw_accumulator := 0.0
@@ -64,7 +72,7 @@ func _ready() -> void:
 	terrain_atlas = TerrainTileAtlas.create_texture()
 	society.assign_society(villagers)
 	settlements = society.create_settlements()
-	society.assign_workforce(villagers, settlements)
+	_build_resource_nodes()
 	founding_chronicle = society.get_chronicle()
 	_setup_camera()
 	_setup_hud()
@@ -86,13 +94,16 @@ func _process(delta: float) -> void:
 	var simulation_steps := 0
 	while simulation_accumulator >= SIMULATION_STEP and simulation_steps < MAX_SIMULATION_STEPS_PER_FRAME:
 		for villager in villagers:
-			villager.advance(SIMULATION_STEP, _get_villager_bounds(villager), _get_settlement_center(villager))
+			var assignment := _get_villager_assignment(villager)
+			villager.advance(SIMULATION_STEP, _get_villager_bounds(villager), assignment)
+			society.resolve_villager_logistics(villager, resource_nodes)
+		_regenerate_resource_nodes(SIMULATION_STEP)
 		var new_residents: Array[Dictionary] = society.advance_society(villagers, SIMULATION_STEP, settlements)
 		for resident_data in new_residents:
 			var new_villager = VillagerAgent.new()
 			new_villager.setup(resident_data)
 			villagers.append(new_villager)
-			society.assign_new_villager(new_villager, villagers, settlements)
+			society.assign_new_villager(new_villager, villagers)
 		simulation_accumulator -= SIMULATION_STEP
 		simulation_steps += 1
 	if simulation_steps == MAX_SIMULATION_STEPS_PER_FRAME and simulation_accumulator >= SIMULATION_STEP:
@@ -155,20 +166,111 @@ func _get_population_summary() -> String:
 		var short_name := name.substr(0, mini(3, name.length()))
 		summary += "  |  " + short_name + " " + str(population) + " (N" + str(settlement.get("level", 1)) + ")"
 	return summary
-	hud.call("set_population_summary", _get_population_summary())
 
 
-func _get_population_summary() -> String:
-	var summary := "Habitants : " + str(villagers.size())
+
+
+
+func _find_settlement(settlement_name: String) -> Dictionary:
 	for settlement in settlements:
-		var population := 0
-		for villager in villagers:
-			if villager.settlement_name == str(settlement["name"]):
-				population += 1
-		var name := str(settlement["name"])
-		var short_name := name.substr(0, mini(3, name.length()))
-		summary += "  |  " + short_name + " " + str(population) + " (N" + str(settlement.get("level", 1)) + ")"
-	return summary
+		if str(settlement.get("name", "")) == settlement_name:
+			return settlement
+	return {}
+
+
+func _get_building_anchor(settlement: Dictionary, building_type: String) -> Vector2:
+	var center: Vector2 = settlement.get("center", Vector2.ZERO)
+	var buildings: Array = settlement.get("buildings", [])
+	var index := buildings.find(building_type)
+	if index < 0:
+		return center
+	return center + BUILDING_OFFSETS[posmod(index, BUILDING_OFFSETS.size())]
+
+
+func _get_villager_assignment(villager) -> Dictionary:
+	var settlement := _find_settlement(villager.settlement_name)
+	if settlement.is_empty():
+		return {}
+	var assignment: Dictionary = society.get_worker_assignment(villager, settlement)
+	if assignment.is_empty():
+		return {}
+	var center: Vector2 = settlement["center"]
+	var building_type := str(assignment.get("building_type", ""))
+	var building_anchor := _get_building_anchor(settlement, building_type)
+	assignment["workplace_position"] = building_anchor + Vector2(16.0, 28.0)
+	assignment["home_position"] = center + Vector2(
+		float(posmod(villager.identifier, 4) - 1.5) * 13.0,
+		42.0 + float(posmod(villager.identifier, 2)) * 8.0
+	)
+	var stockpile_position := center + Vector2(0.0, 47.0)
+	if settlement.get("buildings", []).has("warehouse"):
+		stockpile_position = _get_building_anchor(settlement, "warehouse") + Vector2(19.0, 28.0)
+	assignment["stockpile_position"] = stockpile_position
+	var resource_type := str(assignment.get("resource_type", ""))
+	if not resource_type.is_empty():
+		var node := _get_nearest_resource_node(villager, resource_type)
+		if not node.is_empty():
+			assignment["resource_position"] = node["position"]
+			assignment["resource_node_id"] = str(node["id"])
+			assignment["resource_available"] = float(node.get("amount", 0.0)) >= 0.5
+		else:
+			assignment["resource_position"] = assignment["workplace_position"]
+			assignment["resource_node_id"] = ""
+			assignment["resource_available"] = false
+	else:
+		assignment["resource_position"] = assignment["workplace_position"]
+		assignment["resource_node_id"] = ""
+		assignment["resource_available"] = false
+	return assignment
+
+
+func _get_nearest_resource_node(villager, resource_type: String) -> Dictionary:
+	var nearest: Dictionary = {}
+	var nearest_distance := INF
+	for node in resource_nodes:
+		if str(node.get("settlement_name", "")) != villager.settlement_name:
+			continue
+		if str(node.get("type", "")) != resource_type:
+			continue
+		var node_position: Vector2 = node["position"]
+		var distance := villager.position.distance_squared_to(node_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = node
+	return nearest
+
+
+func _build_resource_nodes() -> void:
+	resource_nodes.clear()
+	var resource_layout := {
+		"wood": [Vector2(-132.0, -72.0), Vector2(-122.0, -42.0)],
+		"stone": [Vector2(132.0, -72.0), Vector2(122.0, -42.0)],
+		"food": [Vector2(-132.0, 95.0), Vector2(-102.0, 112.0)]
+	}
+	for settlement in settlements:
+		var settlement_name := str(settlement["name"])
+		var center: Vector2 = settlement["center"]
+		for resource_type in resource_layout.keys():
+			var offsets: Array = resource_layout[resource_type]
+			for node_index in range(offsets.size()):
+				resource_nodes.append({
+					"id": settlement_name + "_" + str(resource_type) + "_" + str(node_index),
+					"settlement_name": settlement_name,
+					"type": str(resource_type),
+					"position": center + offsets[node_index],
+					"amount": 16.0,
+					"max_amount": 16.0,
+					"regeneration": 0.14
+				})
+
+
+func _regenerate_resource_nodes(delta: float) -> void:
+	for node_index in range(resource_nodes.size()):
+		var node: Dictionary = resource_nodes[node_index]
+		var amount := float(node.get("amount", 0.0))
+		var maximum := float(node.get("max_amount", 16.0))
+		node["amount"] = minf(maximum, amount + delta * float(node.get("regeneration", 0.14)))
+		resource_nodes[node_index] = node
 
 
 func _get_villager_bounds(villager) -> Rect2:
