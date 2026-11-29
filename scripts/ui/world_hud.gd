@@ -100,7 +100,7 @@ func _build_gameplay_controls() -> void:
 	layout_picker = OptionButton.new()
 	layout_picker.add_item("À gauche — vertical", 0)
 	layout_picker.add_item("À droite — vertical", 1)
-	layout_picker.add_item("En bas — horizontal", 2)
+	layout_picker.add_item("En bas — vertical", 2)
 	layout_picker.add_theme_font_size_override("font_size", 14)
 	layout_picker.item_selected.connect(_on_layout_selected)
 	system_column.add_child(layout_picker)
