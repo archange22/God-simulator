@@ -3,8 +3,9 @@ extends Node2D
 ## Large procedural continent with explorable camera controls.
 ## The logical viewport stays 960x540; the world itself is 2400x1500.
 
-const WORLD_SIZE := Vector2(2400.0, 1500.0)
-const WORLD_CENTER := Vector2(1200.0, 750.0)
+const WORLD_SIZE := Vector2(4800.0, 3000.0)
+const WORLD_CENTER := Vector2(2400.0, 1500.0)
+const START_CAMERA := Vector2(1200.0, 750.0)
 const DETAIL_SEED := 29112026
 const REDRAW_INTERVAL := 0.10
 const AMBIENCE_SAMPLE_RATE := 22050
@@ -16,8 +17,10 @@ const WorldHUD = preload("res://scripts/ui/world_hud.gd")
 var continent_outline := PackedVector2Array()
 var forest_regions: Array[PackedVector2Array] = []
 var marsh_region := PackedVector2Array()
-var desert_region := PackedVector2Array()
+var desert_regions: Array[PackedVector2Array] = []
+var southern_marsh_region := PackedVector2Array()
 var river_points := PackedVector2Array()
+var eastern_river_points := PackedVector2Array()
 var mountain_peaks: Array[Vector2] = []
 var lake_areas: Array[Rect2] = []
 
@@ -86,7 +89,7 @@ func _process(delta: float) -> void:
 func _setup_camera() -> void:
 	map_camera = Camera2D.new()
 	map_camera.name = "ContinentCamera"
-	map_camera.position = WORLD_CENTER
+	map_camera.position = START_CAMERA
 	map_camera.zoom = Vector2(0.62, 0.62)
 	map_camera.position_smoothing_enabled = true
 	map_camera.position_smoothing_speed = 8.0
@@ -213,22 +216,31 @@ func _clamp_camera() -> void:
 
 
 func _build_world_shape() -> void:
+	# This is a mapped section of a continental mainland, not an enclosed island.
+	# The western coast is inside the playable map; land continues beyond its
+	# northern, eastern and southern borders.
 	continent_outline = PackedVector2Array([
-		Vector2(245, 410), Vector2(315, 285), Vector2(475, 205),
-		Vector2(635, 175), Vector2(760, 105), Vector2(925, 135),
-		Vector2(1050, 95), Vector2(1195, 150), Vector2(1355, 125),
-		Vector2(1505, 185), Vector2(1640, 160), Vector2(1785, 235),
-		Vector2(1955, 245), Vector2(2080, 330), Vector2(2245, 375),
-		Vector2(2310, 515), Vector2(2255, 635), Vector2(2320, 770),
-		Vector2(2255, 885), Vector2(2280, 1005), Vector2(2165, 1110),
-		Vector2(2100, 1240), Vector2(1940, 1325), Vector2(1775, 1285),
-		Vector2(1635, 1390), Vector2(1460, 1340), Vector2(1310, 1420),
-		Vector2(1135, 1355), Vector2(970, 1405), Vector2(820, 1325),
-		Vector2(655, 1355), Vector2(515, 1265), Vector2(385, 1235),
-		Vector2(270, 1110), Vector2(195, 970), Vector2(245, 835),
-		Vector2(155, 710), Vector2(195, 575), Vector2(125, 500)
+		Vector2(440.0, -850.0),
+		Vector2(5200.0, -850.0),
+		Vector2(5200.0, 3850.0),
+		Vector2(360.0, 3850.0),
+		Vector2(250.0, 3370.0),
+		Vector2(430.0, 3130.0),
+		Vector2(230.0, 2920.0),
+		Vector2(480.0, 2700.0),
+		Vector2(250.0, 2480.0),
+		Vector2(500.0, 2260.0),
+		Vector2(285.0, 2040.0),
+		Vector2(520.0, 1820.0),
+		Vector2(300.0, 1600.0),
+		Vector2(590.0, 1390.0),
+		Vector2(350.0, 1200.0),
+		Vector2(600.0, 1000.0),
+		Vector2(380.0, 820.0),
+		Vector2(640.0, 620.0),
+		Vector2(420.0, 410.0),
+		Vector2(680.0, 210.0)
 	])
-
 
 func _build_terrain_regions() -> void:
 	forest_regions.clear()
@@ -247,16 +259,48 @@ func _build_terrain_regions() -> void:
 		Vector2(1290, 1115), Vector2(1185, 1270), Vector2(970, 1275),
 		Vector2(820, 1155)
 	]))
+	forest_regions.append(PackedVector2Array([
+		Vector2(2510, 340), Vector2(2850, 230), Vector2(3210, 390),
+		Vector2(3380, 690), Vector2(3180, 990), Vector2(2820, 1030),
+		Vector2(2540, 810), Vector2(2410, 570)
+	]))
+	forest_regions.append(PackedVector2Array([
+		Vector2(420, 2110), Vector2(760, 1920), Vector2(1130, 2040),
+		Vector2(1320, 2350), Vector2(1120, 2650), Vector2(700, 2730),
+		Vector2(390, 2450), Vector2(300, 2260)
+	]))
+	forest_regions.append(PackedVector2Array([
+		Vector2(2230, 2090), Vector2(2570, 1940), Vector2(2920, 2070),
+		Vector2(3090, 2370), Vector2(2840, 2660), Vector2(2450, 2630),
+		Vector2(2180, 2390)
+	]))
+	forest_regions.append(PackedVector2Array([
+		Vector2(3650, 300), Vector2(4050, 260), Vector2(4450, 470),
+		Vector2(4520, 820), Vector2(4220, 1040), Vector2(3820, 900),
+		Vector2(3590, 610)
+	]))
 
 	marsh_region = PackedVector2Array([
 		Vector2(1030, 930), Vector2(1260, 915), Vector2(1430, 1035),
 		Vector2(1395, 1245), Vector2(1205, 1340), Vector2(1010, 1255),
 		Vector2(925, 1085)
 	])
-	desert_region = PackedVector2Array([
+	desert_regions.clear()
+	desert_regions.append(PackedVector2Array([
 		Vector2(1640, 815), Vector2(1840, 745), Vector2(2115, 835),
 		Vector2(2205, 1035), Vector2(2100, 1215), Vector2(1870, 1285),
 		Vector2(1685, 1150), Vector2(1570, 970)
+	]))
+	desert_regions.append(PackedVector2Array([
+		Vector2(3410, 1370), Vector2(3800, 1250), Vector2(4270, 1370),
+		Vector2(4620, 1680), Vector2(4520, 2110), Vector2(4200, 2450),
+		Vector2(3760, 2370), Vector2(3470, 2050), Vector2(3320, 1660)
+	]))
+
+	southern_marsh_region = PackedVector2Array([
+		Vector2(1510, 2180), Vector2(1810, 2040), Vector2(2110, 2160),
+		Vector2(2220, 2450), Vector2(1980, 2730), Vector2(1640, 2700),
+		Vector2(1430, 2440)
 	])
 
 	river_points = PackedVector2Array([
@@ -265,19 +309,34 @@ func _build_terrain_regions() -> void:
 		Vector2(1010, 925), Vector2(890, 1000), Vector2(755, 1075),
 		Vector2(650, 1110)
 	])
+	eastern_river_points = PackedVector2Array([
+		Vector2(3180, -100), Vector2(3220, 180), Vector2(3080, 410),
+		Vector2(3230, 650), Vector2(3110, 870), Vector2(3290, 1090),
+		Vector2(3150, 1320), Vector2(3330, 1540), Vector2(3200, 1770),
+		Vector2(3370, 2010), Vector2(3210, 2260), Vector2(3000, 2480)
+	])
 
 	mountain_peaks = [
 		Vector2(1110, 315), Vector2(1190, 275), Vector2(1275, 335),
 		Vector2(1365, 260), Vector2(1455, 320), Vector2(1535, 390),
 		Vector2(1605, 470), Vector2(1415, 440), Vector2(1245, 435),
-		Vector2(1090, 475), Vector2(1510, 535), Vector2(1335, 545)
+		Vector2(1090, 475), Vector2(1510, 535), Vector2(1335, 545),
+		Vector2(2650, 280), Vector2(2760, 210), Vector2(2870, 310),
+		Vector2(2990, 190), Vector2(3110, 260), Vector2(3240, 180),
+		Vector2(3370, 300), Vector2(3500, 245), Vector2(3650, 370),
+		Vector2(3810, 300), Vector2(3950, 430), Vector2(4110, 390),
+		Vector2(4270, 520), Vector2(2910, 620), Vector2(3120, 710)
 	]
 	lake_areas = [
 		Rect2(Vector2(760, 805), Vector2(118, 66)),
 		Rect2(Vector2(1445, 760), Vector2(88, 52)),
-		Rect2(Vector2(520, 900), Vector2(70, 42))
+		Rect2(Vector2(520, 900), Vector2(70, 42)),
+		Rect2(Vector2(2450, 1150), Vector2(170, 90)),
+		Rect2(Vector2(2820, 1740), Vector2(135, 78)),
+		Rect2(Vector2(1810, 1880), Vector2(170, 88)),
+		Rect2(Vector2(3670, 920), Vector2(120, 65)),
+		Rect2(Vector2(4200, 2630), Vector2(180, 95))
 	]
-
 
 func _build_decoration() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -288,31 +347,32 @@ func _build_decoration() -> void:
 	ocean_waves.clear()
 	bird_origins.clear()
 
-	for i in range(130):
+	for i in range(260):
 		ocean_waves.append(Vector2(rng.randf_range(20.0, WORLD_SIZE.x - 20.0), rng.randf_range(20.0, WORLD_SIZE.y - 20.0)))
 
 	var grass_attempts := 0
-	while grass_details.size() < 390 and grass_attempts < 3000:
+	while grass_details.size() < 1250 and grass_attempts < 10000:
 		grass_attempts += 1
-		var point := Vector2(rng.randf_range(210.0, 2250.0), rng.randf_range(150.0, 1370.0))
+		var point := Vector2(rng.randf_range(210.0, 4700.0), rng.randf_range(100.0, 2900.0))
 		if _is_land_point(point) and not _is_desert_point(point):
 			grass_details.append(point)
 
 	var tree_attempts := 0
-	while forest_trees.size() < 185 and tree_attempts < 3000:
+	while forest_trees.size() < 420 and tree_attempts < 7000:
 		tree_attempts += 1
-		var point := Vector2(rng.randf_range(240.0, 1900.0), rng.randf_range(190.0, 1320.0))
+		var point := Vector2(rng.randf_range(240.0, 4600.0), rng.randf_range(100.0, 2900.0))
 		if _is_land_point(point) and _is_forest_point(point):
 			forest_trees.append(point)
 
-	for i in range(72):
-		var point := Vector2(rng.randf_range(1650.0, 2210.0), rng.randf_range(820.0, 1260.0))
-		if _is_land_point(point):
+	var rock_attempts := 0
+	while desert_rocks.size() < 190 and rock_attempts < 4000:
+		rock_attempts += 1
+		var point := Vector2(rng.randf_range(1500.0, 4700.0), rng.randf_range(700.0, 2850.0))
+		if _is_land_point(point) and _is_desert_point(point):
 			desert_rocks.append(point)
 
-	for i in range(6):
-		bird_origins.append(Vector2(rng.randf_range(150.0, 2250.0), rng.randf_range(100.0, 1380.0)))
-
+	for i in range(22):
+		bird_origins.append(Vector2(rng.randf_range(150.0, WORLD_SIZE.x - 100.0), rng.randf_range(100.0, WORLD_SIZE.y - 100.0)))
 
 func _is_land_point(point: Vector2) -> bool:
 	if not Geometry2D.is_point_in_polygon(point, continent_outline):
@@ -327,8 +387,10 @@ func _is_land_point(point: Vector2) -> bool:
 
 
 func _is_desert_point(point: Vector2) -> bool:
-	return Geometry2D.is_point_in_polygon(point, desert_region)
-
+	for region in desert_regions:
+		if Geometry2D.is_point_in_polygon(point, region):
+			return true
+	return false
 
 func _is_forest_point(point: Vector2) -> bool:
 	for region in forest_regions:
@@ -388,7 +450,7 @@ func _draw() -> void:
 func _draw_ocean() -> void:
 	draw_rect(Rect2(Vector2.ZERO, WORLD_SIZE), Color("#1d5874"))
 	draw_rect(Rect2(Vector2(0, 0), Vector2(WORLD_SIZE.x, 170)), Color("#236a83"))
-	draw_rect(Rect2(Vector2(0, 1320), Vector2(WORLD_SIZE.x, 180)), Color("#174b68"))
+	draw_rect(Rect2(Vector2(0, 2820), Vector2(WORLD_SIZE.x, 180)), Color("#174b68"))
 
 	for i in range(ocean_waves.size()):
 		var base: Vector2 = ocean_waves[i]
@@ -398,11 +460,10 @@ func _draw_ocean() -> void:
 		if i % 3 == 0:
 			draw_rect(Rect2(Vector2(drift + 7.0, base.y + 5.0), Vector2(12.0, 2.0)), wave_color.darkened(0.15))
 
-	_draw_offshore_island(Vector2(110, 520), Vector2(58, 35))
-	_draw_offshore_island(Vector2(2250, 260), Vector2(78, 38))
-	_draw_offshore_island(Vector2(2280, 1190), Vector2(66, 30))
-	_draw_offshore_island(Vector2(880, 1450), Vector2(84, 28))
-
+	# Small islands sit off the western continental coast, not around the whole map.
+	_draw_offshore_island(Vector2(105, 520), Vector2(58, 35))
+	_draw_offshore_island(Vector2(110, 1510), Vector2(72, 38))
+	_draw_offshore_island(Vector2(95, 2460), Vector2(66, 30))
 
 func _draw_offshore_island(center: Vector2, size: Vector2) -> void:
 	_draw_ellipse(center + Vector2(0, 7), size * 1.08, Color("#123f4b"))
@@ -412,27 +473,24 @@ func _draw_offshore_island(center: Vector2, size: Vector2) -> void:
 
 
 func _draw_continent() -> void:
-	var shadow := _scaled_outline(1.025, 1.035)
+	var shadow := continent_outline.duplicate()
 	for i in range(shadow.size()):
 		shadow[i] += Vector2(0.0, 18.0)
 	draw_colored_polygon(shadow, Color("#123f4b"))
-	draw_colored_polygon(continent_outline, Color("#a17c50"))
-	_closed_line(continent_outline, Color("#f1d59a"), 8.0)
-	draw_colored_polygon(_scaled_outline(0.985, 0.982), Color("#d1ad73"))
-	draw_colored_polygon(_scaled_outline(0.965, 0.960), Color("#779c53"))
-	draw_colored_polygon(_scaled_outline(0.925, 0.925), Color("#6b9650"))
-	draw_colored_polygon(_scaled_outline(0.820, 0.835), Color("#729d54"))
-
+	draw_colored_polygon(continent_outline, Color("#6b9650"))
+	_closed_line(continent_outline, Color("#b18b58"), 12.0)
+	_closed_line(continent_outline, Color("#f1d59a"), 5.0)
 
 func _draw_biomes() -> void:
-	# Dense western woodland.
-	draw_colored_polygon(forest_regions[0], Color("#426f47"))
-	draw_colored_polygon(forest_regions[1], Color("#4a7746"))
-	draw_colored_polygon(forest_regions[2], Color("#47784a"))
+	# Forests, wetlands and drylands now continue across the expanded mainland.
+	for i in range(forest_regions.size()):
+		var forest_color := Color("#426f47") if i % 2 == 0 else Color("#4a7746")
+		draw_colored_polygon(forest_regions[i], forest_color)
 
-	# Broad southern marsh and dry eastern badlands.
 	draw_colored_polygon(marsh_region, Color("#5e8460"))
-	draw_colored_polygon(desert_region, Color("#c3a66b"))
+	draw_colored_polygon(southern_marsh_region, Color("#557b61"))
+	for region in desert_regions:
+		draw_colored_polygon(region, Color("#c3a66b"))
 
 	var highland := PackedVector2Array([
 		Vector2(1020, 220), Vector2(1210, 155), Vector2(1450, 190),
@@ -441,7 +499,6 @@ func _draw_biomes() -> void:
 	])
 	draw_colored_polygon(highland, Color("#8c9a68"))
 
-	# Rolling golden grass around the central human settlement.
 	var central_plain := PackedVector2Array([
 		Vector2(760, 595), Vector2(1000, 555), Vector2(1190, 660),
 		Vector2(1170, 845), Vector2(980, 915), Vector2(790, 845),
@@ -449,11 +506,35 @@ func _draw_biomes() -> void:
 	])
 	draw_colored_polygon(central_plain, Color("#87a75c"))
 
+	var eastern_highlands := PackedVector2Array([
+		Vector2(2380, 680), Vector2(2700, 560), Vector2(3020, 660),
+		Vector2(3260, 910), Vector2(3120, 1190), Vector2(2800, 1270),
+		Vector2(2510, 1080), Vector2(2330, 850)
+	])
+	draw_colored_polygon(eastern_highlands, Color("#8c9a68"))
+
+	var southern_grasslands := PackedVector2Array([
+		Vector2(1500, 1680), Vector2(1900, 1570), Vector2(2240, 1690),
+		Vector2(2360, 1950), Vector2(2120, 2180), Vector2(1740, 2140),
+		Vector2(1480, 1940)
+	])
+	draw_colored_polygon(southern_grasslands, Color("#91a85d"))
+
+	var far_eastern_plain := PackedVector2Array([
+		Vector2(3320, 500), Vector2(3630, 430), Vector2(3950, 570),
+		Vector2(4010, 850), Vector2(3790, 1030), Vector2(3470, 950),
+		Vector2(3260, 730)
+	])
+	draw_colored_polygon(far_eastern_plain, Color("#829d56"))
+
 	_draw_region_label(Vector2(425, 355), "FORÊT DES MURMURES", Color("#d6e3b0"))
 	_draw_region_label(Vector2(1150, 190), "LES HAUTES-CIMES", Color("#e7e1c7"))
 	_draw_region_label(Vector2(1790, 930), "TERRES DORÉES", Color("#f2dfae"))
 	_draw_region_label(Vector2(1040, 1190), "MARAIS D'AZUR", Color("#d4e0bd"))
-
+	_draw_region_label(Vector2(2860, 520), "GRANDE FORÊT ORIENTALE", Color("#d6e3b0"))
+	_draw_region_label(Vector2(780, 2320), "BOIS DU SUD", Color("#d6e3b0"))
+	_draw_region_label(Vector2(3860, 1740), "PLATEAU DES SABLES", Color("#f2dfae"))
+	_draw_region_label(Vector2(1740, 2370), "MARAIS DU SUD", Color("#d4e0bd"))
 
 func _draw_region_label(position: Vector2, value: String, color: Color) -> void:
 	draw_string(ThemeDB.fallback_font, position, value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, color)
@@ -468,7 +549,9 @@ func _draw_lakes_and_river() -> void:
 	draw_polyline(river_points, Color("#47734f"), 28.0, false)
 	draw_polyline(river_points, Color("#3e8fa0"), 19.0, false)
 	draw_polyline(river_points, Color("#67b0b2"), 3.0, false)
-
+	draw_polyline(eastern_river_points, Color("#47734f"), 32.0, false)
+	draw_polyline(eastern_river_points, Color("#3e8fa0"), 22.0, false)
+	draw_polyline(eastern_river_points, Color("#67b0b2"), 3.0, false)
 
 func _draw_mountains() -> void:
 	for i in range(mountain_peaks.size()):
@@ -534,13 +617,14 @@ func _draw_desert_details() -> void:
 		draw_rect(Rect2(point, Vector2(10, 6)), Color("#d4bd82"))
 		if i % 4 == 0:
 			draw_line(point + Vector2(18, 0), point + Vector2(35, 5), Color("#dfc68c"), 2.0)
-	# A few scrub plants distinguish the dry region from bare sand.
-	for i in range(24):
-		var point := Vector2(1690.0 + float((i * 67) % 450), 850.0 + float((i * 43) % 350))
-		if _is_desert_point(point):
-			draw_rect(Rect2(point, Vector2(4, 9)), Color("#6b7848"))
-			draw_rect(Rect2(point + Vector2(-3, 3), Vector2(10, 3)), Color("#7e8950"))
 
+	for region_index in range(desert_regions.size()):
+		var region_center := Vector2(1870.0, 1020.0) if region_index == 0 else Vector2(3960.0, 1850.0)
+		for i in range(28):
+			var point := region_center + Vector2(float((i * 67) % 420) - 210.0, float((i * 43) % 320) - 160.0)
+			if _is_desert_point(point):
+				draw_rect(Rect2(point, Vector2(4, 9)), Color("#6b7848"))
+				draw_rect(Rect2(point + Vector2(-3, 3), Vector2(10, 3)), Color("#7e8950"))
 
 func _draw_settlements() -> void:
 	for settlement in settlements:
