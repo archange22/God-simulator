@@ -41,10 +41,10 @@ const RACE_CULTURES := {
 }
 
 const BUILDING_PLANS := {
-	"Humain": ["farm", "construction_yard", "lumber_camp", "quarry", "market", "warehouse"],
+	"Humain": ["farm", "construction_yard", "lumber_camp", "quarry", "workshop", "market", "warehouse"],
 	"Elfe": ["farm", "construction_yard", "lumber_camp", "quarry", "watch_post", "workshop", "warehouse"],
-	"Orc": ["forge", "construction_yard", "quarry", "lumber_camp", "watch_post", "warehouse", "market"],
-	"Gobelin": ["workshop", "construction_yard", "lumber_camp", "quarry", "market", "warehouse"]
+	"Orc": ["forge", "construction_yard", "farm", "quarry", "lumber_camp", "watch_post", "warehouse", "market"],
+	"Gobelin": ["workshop", "construction_yard", "farm", "lumber_camp", "quarry", "market", "warehouse"]
 }
 const BUILDING_COSTS := {
 	"farm": {"wood": 4.0, "materials": 2.0},
