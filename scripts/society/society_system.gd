@@ -158,28 +158,30 @@ func _advance_relationships(villagers: Array) -> void:
 
 
 func _advance_economies(villagers: Array, settlements: Array[Dictionary]) -> void:
+	# A villager produces resources only while physically at their workplace.
 	for villager in villagers:
 		if not settlement_economies.has(villager.settlement_name):
 			continue
 		var stock: Dictionary = settlement_economies[villager.settlement_name]
-		stock["food"] = float(stock["food"]) + 0.25
-		var profession: String = str(villager.job).to_lower()
-		if profession.contains("cultivateur") or profession.contains("cultivatrice"):
-			stock["food"] = float(stock["food"]) + 1.4
-		elif profession.contains("herboriste") or profession.contains("cueilleur") or profession.contains("chasseur"):
-			stock["food"] = float(stock["food"]) + 0.8
-		elif profession.contains("collecteur"):
-			stock["wood"] = float(stock["wood"]) + 0.7
-		elif profession.contains("tailleur") or profession.contains("forgeron"):
-			stock["materials"] = float(stock["materials"]) + 0.8
-		elif profession.contains("artisan") or profession.contains("inventeur") or profession.contains("réparateur"):
-			stock["goods"] = float(stock["goods"]) + 0.6
-		elif profession.contains("bâtisseur") or profession.contains("bâtisseuse"):
-			stock["materials"] = float(stock["materials"]) + 0.5
-			stock["wood"] = float(stock["wood"]) + 0.3
+		if villager.is_working:
+			stock["food"] = float(stock["food"]) + 0.25
+			var profession: String = str(villager.job).to_lower()
+			if profession.contains("cultivateur") or profession.contains("cultivatrice"):
+				stock["food"] = float(stock["food"]) + 1.4
+			elif profession.contains("herboriste") or profession.contains("cueilleur") or profession.contains("chasseur"):
+				stock["food"] = float(stock["food"]) + 0.8
+			elif profession.contains("collecteur"):
+				stock["wood"] = float(stock["wood"]) + 0.7
+			elif profession.contains("tailleur") or profession.contains("forgeron"):
+				stock["materials"] = float(stock["materials"]) + 0.8
+			elif profession.contains("artisan") or profession.contains("inventeur") or profession.contains("réparateur"):
+				stock["goods"] = float(stock["goods"]) + 0.6
+			elif profession.contains("bâtisseur") or profession.contains("bâtisseuse"):
+				stock["materials"] = float(stock["materials"]) + 0.5
+				stock["wood"] = float(stock["wood"]) + 0.3
 		settlement_economies[villager.settlement_name] = stock
 
-	# Functional buildings modify village production once per economy cycle.
+	# Completed buildings still provide their current village-level effects.
 	for settlement in settlements:
 		var settlement_name := str(settlement["name"])
 		if not settlement_economies.has(settlement_name):
@@ -203,7 +205,9 @@ func _advance_economies(villagers: Array, settlements: Array[Dictionary]) -> voi
 		stock["goods"] = minf(float(stock["goods"]), storage_limit)
 		settlement_economies[settlement_name] = stock
 
-	for villager in villagers:		if not settlement_economies.has(villager.settlement_name):
+	# Every resident consumes food, whether working or resting.
+	for villager in villagers:
+		if not settlement_economies.has(villager.settlement_name):
 			continue
 		var village_stock: Dictionary = settlement_economies[villager.settlement_name]
 		if float(village_stock["food"]) >= 0.25:
