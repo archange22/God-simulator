@@ -32,7 +32,7 @@ Current scene features:
 - More detailed top-down character sprites with race-specific silhouettes and simple walk-cycle animation
 - Houses with layered walls, roof shading, windows and doors
 - Off-screen decoration culling to reduce unnecessary drawing work
-- Simulation updates separated from rendering cadence, with rendering targeted at 20 updates per second
+- Simulation updates separated from rendering cadence, with rendering targeted at 30 updates per second
 - Integer stretch scaling and nearest-neighbor texture filtering for sharper pixel-art presentation
 - Distant birds, animated coastal foam and moving water highlights
 - Generated looping ambience; no external audio files or network access required
