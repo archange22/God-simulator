@@ -216,7 +216,7 @@ func _apply_control_layout() -> void:
 		controls_panel.offset_left = -144.0
 		controls_panel.offset_top = 128.0
 		controls_panel.offset_right = -12.0
-		controls_panel.offset_bottom = 0.0
+		controls_panel.offset_bottom = 460.0
 	else:
 		controls_panel.anchor_left = 0.5
 		controls_panel.anchor_right = 0.5
