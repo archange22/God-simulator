@@ -151,13 +151,13 @@ func _setup_hud() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(hud)
-	hud.pause_requested.connect(_toggle_pause)
-	hud.speed_step_requested.connect(_cycle_simulation_speed)
-	hud.zoom_requested.connect(_zoom_camera)
-	hud.center_requested.connect(_focus_next_settlement)
-	hud.status_visibility_toggled.connect(_set_status_visibility)
-	hud.system_menu_toggled.connect(_on_system_menu_toggled)
-	hud.set_simulation_state(simulation_paused, simulation_speed)
+	hud.connect("pause_requested", Callable(self, "_toggle_pause"))
+	hud.connect("speed_step_requested", Callable(self, "_cycle_simulation_speed"))
+	hud.connect("zoom_requested", Callable(self, "_zoom_camera"))
+	hud.connect("center_requested", Callable(self, "_focus_next_settlement"))
+	hud.connect("status_visibility_toggled", Callable(self, "_set_status_visibility"))
+	hud.connect("system_menu_toggled", Callable(self, "_on_system_menu_toggled"))
+	hud.call("set_simulation_state", simulation_paused, simulation_speed)
 	_update_hud()
 
 
@@ -345,7 +345,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 				KEY_ESCAPE:
 					if hud != null:
-						hud.toggle_system_menu()
+						hud.call("toggle_system_menu")
 					get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		var mouse_button := event as InputEventMouseButton
@@ -419,7 +419,7 @@ func _handle_camera_keyboard(delta: float) -> void:
 func _toggle_pause() -> void:
 	simulation_paused = not simulation_paused
 	if hud != null:
-		hud.set_simulation_state(simulation_paused, simulation_speed)
+		hud.call("set_simulation_state", simulation_paused, simulation_speed)
 
 
 func _set_simulation_speed(value: float) -> void:
@@ -445,13 +445,13 @@ func _focus_next_settlement() -> void:
 	map_camera.position = selected["center"]
 	_clamp_camera()
 	if hud != null:
-		hud.set_selected_settlement(str(selected.get("name", "Village")))
+		hud.call("set_selected_settlement", str(selected.get("name", "Village")) )
 
 
 func _set_status_visibility(visible: bool) -> void:
 	status_visible = visible
 	if hud != null:
-		hud.set_status_visible(visible)
+		hud.call("set_status_visible", visible)
 
 
 func _on_system_menu_toggled(is_open: bool) -> void:
