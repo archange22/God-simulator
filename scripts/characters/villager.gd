@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Lightweight autonomous inhabitant: needs, traits, goal and a short memory log.
+## Autonomous inhabitant with a work assignment and a visible resource-delivery loop.
 
 var identifier: int
 var display_name: String
@@ -15,8 +15,6 @@ var sociability: float
 var courage: float
 var hunger: float = 0.0
 var tiredness: float = 0.0
-var decision_timer: float = 0.0
-var current_goal: String = "explore"
 var is_moving: bool = false
 var facing_direction: Vector2 = Vector2.DOWN
 var memories: Array[String] = []
@@ -28,12 +26,24 @@ var house_color: Color = Color("#9b8055")
 var relationships: Dictionary = {}
 var rivalries: Array[int] = []
 var rng := RandomNumberGenerator.new()
-var work_state: String = "to_work"
+
+var assigned_building_type: String = ""
+var assigned_resource_type: String = ""
+var assigned_activity: String = ""
+var work_state: String = "waiting_for_building"
+var activity: String = ""
 var is_working: bool = false
-var work_timer: float = 0.0
-var rest_timer: float = 0.0
+var action_timer: float = 0.0
 var home_position: Vector2 = Vector2.ZERO
 var workplace_position: Vector2 = Vector2.ZERO
+var resource_position: Vector2 = Vector2.ZERO
+var stockpile_position: Vector2 = Vector2.ZERO
+var resource_node_id: String = ""
+var resource_available: bool = false
+var carried_resource: String = ""
+var carried_amount: float = 0.0
+var pending_harvest: bool = false
+var pending_delivery: bool = false
 var routine_initialized: bool = false
 
 
@@ -53,101 +63,160 @@ func setup(data: Dictionary) -> void:
 	_remember("Je découvre ce continent.")
 
 
-func advance(delta: float, bounds: Rect2, settlement_center: Vector2) -> void:
+func advance(delta: float, bounds: Rect2, assignment: Dictionary) -> void:
 	hunger = minf(100.0, hunger + delta * (0.22 + (1.0 - courage) * 0.04))
 	tiredness = minf(100.0, tiredness + delta * 0.12)
 
-	if not routine_initialized:
-		_initialize_work_routine(settlement_center)
+	if assignment.is_empty():
+		is_working = false
+		activity = ""
+		return
 
+	assigned_building_type = str(assignment.get("building_type", ""))
+	assigned_resource_type = str(assignment.get("resource_type", ""))
+	assigned_activity = str(assignment.get("activity", ""))
+	workplace_position = assignment.get("workplace_position", position)
+	resource_position = assignment.get("resource_position", workplace_position)
+	stockpile_position = assignment.get("stockpile_position", position)
+	resource_node_id = str(assignment.get("resource_node_id", ""))
+	resource_available = bool(assignment.get("resource_available", false))
+	if not routine_initialized:
+		home_position = assignment.get("home_position", position)
+		routine_initialized = true
+
+	if not bool(assignment.get("building_available", false)):
+		work_state = "waiting_for_building"
+		target = home_position
+		is_working = false
+		activity = ""
+	else:
+		_advance_work_cycle(delta, assignment)
+
+	_move_toward_target(delta, bounds)
+
+
+func _advance_work_cycle(delta: float, assignment: Dictionary) -> void:
 	match work_state:
-		"to_work":
+		"waiting_for_building":
+			work_state = "to_building"
+			target = workplace_position
+		"to_building":
 			target = workplace_position
 			if position.distance_to(workplace_position) < 4.0:
-				work_state = "working"
+				work_state = "working_at_building"
+				action_timer = 3.0
+				activity = assigned_activity
 				is_working = true
-				work_timer = 14.0
-				_remember("Je commence ma journée de travail comme " + job + ".")
-		"working":
+				_remember("Je prends mon poste à " + assigned_building_type + ".")
+		"working_at_building":
+			target = workplace_position
+			activity = assigned_activity
 			is_working = true
-			work_timer -= delta
-			if work_timer <= 0.0:
-				is_working = false
-				work_state = "going_home"
-				target = home_position
-				_remember("Ma journée de travail est terminée, je rentre chez moi.")
-		"going_home":
-			target = home_position
-			if position.distance_to(home_position) < 4.0:
-				work_state = "resting"
-				rest_timer = 6.0
-				tiredness = maxf(0.0, tiredness - 5.0)
-		"resting":
+			action_timer -= delta
+			if action_timer <= 0.0:
+				if assigned_resource_type.is_empty():
+					action_timer = 3.0
+				else:
+					is_working = false
+					activity = ""
+					work_state = "to_resource"
+		"to_resource":
+			target = resource_position
 			is_working = false
-			target = home_position
-			rest_timer -= delta
-			if rest_timer <= 0.0:
-				work_state = "to_work"
-				target = workplace_position
-				_remember("Je repars travailler.")
+			activity = ""
+			if position.distance_to(resource_position) < 4.0:
+				if resource_available and not resource_node_id.is_empty():
+					work_state = "gathering"
+					action_timer = 3.5
+					activity = _get_gathering_activity(assigned_resource_type)
+				else:
+					work_state = "waiting_for_resource"
+					action_timer = 3.0
+		"waiting_for_resource":
+			target = position
+			is_working = false
+			activity = ""
+			action_timer -= delta
+			if action_timer <= 0.0:
+				work_state = "to_resource"
+		"gathering":
+			target = resource_position
+			is_working = true
+			activity = _get_gathering_activity(assigned_resource_type)
+			action_timer -= delta
+			if action_timer <= 0.0:
+				is_working = false
+				activity = ""
+				pending_harvest = true
+				work_state = "awaiting_harvest"
+		"awaiting_harvest":
+			target = resource_position
+			is_working = false
+			activity = ""
+		"to_stockpile":
+			target = stockpile_position
+			is_working = false
+			activity = ""
+			if position.distance_to(stockpile_position) < 4.0:
+				work_state = "delivering"
+				action_timer = 1.0
+				activity = "delivering"
+		"delivering":
+			target = stockpile_position
+			is_working = false
+			activity = "delivering"
+			action_timer -= delta
+			if action_timer <= 0.0:
+				pending_delivery = true
+				work_state = "awaiting_delivery"
+				activity = ""
+		"awaiting_delivery":
+			target = stockpile_position
+			is_working = false
+			activity = ""
+		"return_to_building":
+			target = workplace_position
+			is_working = false
+			activity = ""
+			if position.distance_to(workplace_position) < 4.0:
+				work_state = "working_at_building"
+				action_timer = 3.0
+				activity = assigned_activity
+				is_working = true
+		_:
+			work_state = "to_building"
+			target = workplace_position
 
+
+func _get_gathering_activity(resource_type: String) -> String:
+	match resource_type:
+		"wood":
+			return "chopping"
+		"stone":
+			return "mining"
+		"food":
+			return "cultivating"
+	return "gathering"
+
+
+func _move_toward_target(delta: float, bounds: Rect2) -> void:
 	var direction := target - position
 	is_moving = direction.length() > 1.0
-	if is_moving:
-		var normalized_direction := direction.normalized()
-		if absf(normalized_direction.x) > absf(normalized_direction.y):
-			facing_direction = Vector2.RIGHT if normalized_direction.x > 0.0 else Vector2.LEFT
-		else:
-			facing_direction = Vector2.DOWN if normalized_direction.y > 0.0 else Vector2.UP
-		var speed := 9.0 + curiosity * 5.0
-		position += normalized_direction * minf(direction.length(), speed * delta)
+	if not is_moving:
+		return
 
-
-func _initialize_work_routine(settlement_center: Vector2) -> void:
-	var slot := float(posmod(identifier, 4)) - 1.5
-	home_position = settlement_center + Vector2(slot * 13.0, 42.0 + float(posmod(identifier, 2)) * 8.0)
-	var profession := job.to_lower()
-	var work_offset := Vector2.ZERO
-	if profession.contains("cultivateur") or profession.contains("cultivatrice") or profession.contains("herboriste") or profession.contains("cueilleur"):
-		work_offset = Vector2(-34.0, -18.0)
-	elif profession.contains("forgeron") or profession.contains("tailleur") or profession.contains("artisan") or profession.contains("inventeur"):
-		work_offset = Vector2(30.0, -18.0)
-	elif profession.contains("marchand") or profession.contains("marchande"):
-		work_offset = Vector2(0.0, 28.0)
-	elif profession.contains("bâtisseur") or profession.contains("bâtisseuse"):
-		work_offset = Vector2(30.0, 25.0)
+	var normalized_direction := direction.normalized()
+	if absf(normalized_direction.x) > absf(normalized_direction.y):
+		facing_direction = Vector2.RIGHT if normalized_direction.x > 0.0 else Vector2.LEFT
 	else:
-		work_offset = Vector2(-30.0, 24.0)
-	workplace_position = settlement_center + work_offset + Vector2(slot * 3.0, 0.0)
-	target = workplace_position
-	work_state = "to_work"
-	routine_initialized = true
-
-
-func _choose_goal(bounds: Rect2) -> void:
-	decision_timer = rng.randf_range(2.0, 5.0)
-	if hunger > 65.0:
-		current_goal = "chercher de la nourriture"
-		_remember("J'ai faim, je cherche à manger.")
-	elif tiredness > 72.0:
-		current_goal = "se reposer"
-		_remember("Je cherche un endroit calme pour me reposer.")
-	elif not rivalries.is_empty() and rng.randf() < 0.12:
-		current_goal = "éviter une rivalité"
-		_remember("Je préfère garder mes distances avec quelqu'un avec qui je suis en désaccord.")
-	elif sociability > 0.62 and rng.randf() < 0.55:
-		current_goal = "rencontrer quelqu'un"
-		_remember("J'aimerais parler à quelqu'un.")
-	elif curiosity > 0.58:
-		current_goal = "explorer"
-		_remember("Je veux explorer un nouvel endroit.")
-	else:
-		current_goal = "vaquer à ses occupations"
-
-	var margin := 35.0
-	target = Vector2(
-		rng.randf_range(bounds.position.x + margin, bounds.end.x - margin),
-		rng.randf_range(bounds.position.y + margin, bounds.end.y - margin)
+		facing_direction = Vector2.DOWN if normalized_direction.y > 0.0 else Vector2.UP
+	var speed := 9.0 + curiosity * 5.0
+	var next_position := position + normalized_direction * minf(direction.length(), speed * delta)
+	var low := bounds.position + Vector2(3.0, 3.0)
+	var high := bounds.end - Vector2(3.0, 3.0)
+	position = Vector2(
+		clampf(next_position.x, low.x, high.x),
+		clampf(next_position.y, low.y, high.y)
 	)
 
 
