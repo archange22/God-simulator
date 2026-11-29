@@ -106,10 +106,11 @@ func advance_society(villagers: Array, delta: float) -> void:
 			var distance := villager.position.distance_to(other.position)
 			if distance > 48.0:
 				continue
-			var opinion := float(villager.relationships.get(other.identifier, 0.0))
+			var previous_opinion := float(villager.relationships.get(other.identifier, 0.0))
+			var opinion := previous_opinion
 			var change := 0.015 * (villager.sociability + other.sociability)
 			if opinion < 0.0:
-				change *= -0.65
+				change = 0.03 * ((villager.sociability + other.sociability) * 0.5 - 0.65)
 			opinion = clampf(opinion + change, -1.0, 1.0)
 			villager.relationships[other.identifier] = opinion
 			if opinion <= -0.35 and not villager.rivalries.has(other.identifier):
@@ -118,12 +119,8 @@ func advance_society(villagers: Array, delta: float) -> void:
 			elif opinion > -0.1 and villager.rivalries.has(other.identifier):
 				villager.rivalries.erase(other.identifier)
 				villager._remember("La tension avec " + other.display_name + " diminue.")
-			elif opinion >= 0.75 and rng_friendship_roll(villager.identifier, other.identifier):
+			elif previous_opinion < 0.75 and opinion >= 0.75:
 				villager._remember("Je commence à faire confiance à " + other.display_name + ".")
-
-
-func rng_friendship_roll(first_id: int, second_id: int) -> bool:
-	return posmod(first_id * 13 + second_id * 7, 5) == 0
 
 
 func get_chronicle() -> Array[Dictionary]:
