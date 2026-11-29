@@ -119,3 +119,10 @@ The four founding settlements now render with race-specific house silhouettes an
 Settlements now follow race-specific construction plans and spend stored wood and materials to build functional farms, markets, forges, workshops and warehouses. Farms increase food production; markets add crafted-goods income; workshops and forges convert stored inputs into goods; warehouses increase each resource stock limit. Builders construct one planned building at a time, and residents record completed construction in their memories. The village renderer displays a distinct structure for each completed building.
 
 This is a first-pass economic simulation: markets do not yet trade with other villages, buildings do not have workers assigned to them, and construction is instantaneous. Godot 4.7 runtime and Android performance validation are still required.
+
+
+## Villager workday routines
+
+Each inhabitant now follows a lightweight workday loop: travel to a role-specific workplace area, work for a shift, return to a home position, rest briefly, then leave for the next shift. Resource production from professions is counted only while the villager is in the working state; food consumption continues for every resident. Work and home positions are deterministic within each settlement, and movement reuses the existing low-cost local movement model.
+
+This is an initial schedule simulation, not a full logistics system: villagers do not yet carry visible resource loads, collect items from distant nodes, or get assigned to individual building interiors. Completed buildings still apply their existing village-level production effects. Validate parsing and behavior in Godot 4.7 before treating this as runtime-tested.
