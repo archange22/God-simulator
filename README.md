@@ -150,7 +150,7 @@ This is a first logistics milestone, not a complete simulation: resource sites a
 
 ## Gameplay controls
 
-The in-game HUD includes touch-friendly buttons for pause/resume, simulation speed (1x, 2x and 3x), cycling through settlements, zooming and opening the system help panel. The information overlay can be hidden independently.
+The in-game HUD includes touch-friendly buttons for pause/resume, simulation speed (1x, 2x and 3x), cycling through settlements, zooming and opening the settings panel. The information overlay can be hidden independently. In the settings panel, the player can place the gameplay controls in a vertical column on the left or right edge, or in a vertical group at the bottom of the screen. The selected layout is saved locally in the Godot user settings file and restored on the next launch.
 
 Keyboard controls on PC:
 - WASD or arrow keys: move the camera
