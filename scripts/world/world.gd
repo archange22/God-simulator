@@ -1,13 +1,15 @@
 extends Node2D
 
 ## Large procedural continent with explorable camera controls.
-## The logical viewport stays 960x540; the world itself is 2400x1500.
+## The logical viewport stays 960x540; the world itself is 4800x3000.
 
 const WORLD_SIZE := Vector2(4800.0, 3000.0)
 const WORLD_CENTER := Vector2(2400.0, 1500.0)
 const START_CAMERA := Vector2(1200.0, 750.0)
 const DETAIL_SEED := 29112026
 const REDRAW_INTERVAL := 0.033333
+const SIMULATION_STEP := 0.10
+const MAX_SIMULATION_STEPS_PER_FRAME := 3
 const AMBIENCE_SAMPLE_RATE := 22050
 const AMBIENCE_DURATION := 6.0
 const VillagerAgent = preload("res://scripts/characters/villager.gd")
@@ -71,15 +73,19 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	# The simulation runs at a fixed, lighter cadence instead of recalculating
-	# every inhabitant's decisions on every rendered frame.
+	# Run deterministic 0.10-second simulation steps independently from rendering.
+	# A small catch-up limit prevents a long frame from freezing the game.
 	simulation_accumulator += delta
-	if simulation_accumulator >= 0.10:
-		var simulation_step := minf(simulation_accumulator, 0.25)
-		simulation_accumulator = 0.0
+	var simulation_steps := 0
+	while simulation_accumulator >= SIMULATION_STEP and simulation_steps < MAX_SIMULATION_STEPS_PER_FRAME:
 		for villager in villagers:
-			villager.advance(simulation_step, _get_villager_bounds(villager))
-		society.advance_society(villagers, simulation_step, settlements)
+			villager.advance(SIMULATION_STEP, _get_villager_bounds(villager))
+		society.advance_society(villagers, SIMULATION_STEP, settlements)
+		simulation_accumulator -= SIMULATION_STEP
+		simulation_steps += 1
+	if simulation_steps == MAX_SIMULATION_STEPS_PER_FRAME and simulation_accumulator >= SIMULATION_STEP:
+		# Drop excess whole steps after a severe stall, but preserve the fractional remainder.
+		simulation_accumulator = fposmod(simulation_accumulator, SIMULATION_STEP)
 
 	redraw_accumulator += delta
 	if redraw_accumulator >= REDRAW_INTERVAL:
@@ -575,10 +581,14 @@ func _draw_lakes_and_river() -> void:
 	draw_polyline(eastern_river_points, Color("#67b0b2"), 3.0, false)
 
 func _draw_mountains() -> void:
+	var visible := _visible_world_rect(70.0)
 	for i in range(mountain_peaks.size()):
 		var peak: Vector2 = mountain_peaks[i]
 		var width := 52.0 + float(i % 3) * 12.0
 		var height := 54.0 + float(i % 4) * 13.0
+		var mountain_bounds := Rect2(peak - Vector2(width, height), Vector2(width * 2.0, height * 2.0))
+		if not visible.intersects(mountain_bounds):
+			continue
 		var mountain := PackedVector2Array([
 			peak + Vector2(-width, height),
 			peak + Vector2(0.0, -height),
@@ -704,14 +714,16 @@ func _draw_settlements() -> void:
 
 
 func _draw_villagers() -> void:
+	var visible := _visible_world_rect(24.0)
 	for villager in villagers:
-		_draw_villager(villager)
+		if visible.has_point(villager.position):
+			_draw_villager(villager)
 
 
 func _draw_villager(villager) -> void:
 	var point: Vector2 = villager.position
 	var step := sin(water_time * 9.0 + float(villager.identifier) * 1.8)
-	var leg_shift := 1.0 if step > 0.0 else -1.0
+	var leg_shift := (1.0 if step > 0.0 else -1.0) if villager.is_moving else 0.0
 	var outline := Color("#493b36")
 	# Small outlined sprites with a readable head/body silhouette and a two-step walk.
 	_draw_ellipse(point + Vector2(0.0, 12.0), Vector2(6.0, 2.5), Color("#294b39"))
