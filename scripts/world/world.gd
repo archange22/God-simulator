@@ -159,6 +159,7 @@ func _draw() -> void:
 	_draw_falling_leaves()
 	_draw_settlements()
 	_draw_villagers()
+	_draw_economy_hud()
 
 
 func _draw_ocean() -> void:
@@ -369,6 +370,16 @@ func _draw_settlements() -> void:
 func _draw_villagers() -> void:
 	for villager in villagers:
 		_draw_villager(villager)
+
+
+
+func _draw_economy_hud() -> void:
+	var resources: Dictionary = society.get_total_resources()
+	var panel := Rect2(Vector2(14.0, 14.0), Vector2(230.0, 34.0))
+	draw_rect(panel, Color(0.08, 0.12, 0.10, 0.88))
+	draw_rect(Rect2(panel.position, Vector2(panel.size.x, 2.0)), Color("#d7c18c"))
+	var summary := "Nourriture %.0f   Bois %.0f" % [float(resources["food"]), float(resources["wood"])]
+	draw_string(ThemeDB.fallback_font, Vector2(24.0, 36.0), summary, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, Color("#f4e7c8"))
 
 
 func _draw_villager(villager) -> void:
