@@ -804,12 +804,11 @@ func _draw_village_ground(center: Vector2, race: String, house_color: Color) -> 
 	draw_rect(Rect2(center + Vector2(-9, 13), Vector2(18, 11)), Color("#d5c18f"))
 	match race:
 		"Elfe":
-			# Herb beds and a small moonlit garden.
+			# Herb beds change from new sprouts to mature plants over time.
 			for i in range(4):
 				var bed := center + Vector2(-65.0 + float(i % 2) * 23.0, 35.0 + float(i / 2) * 15.0)
 				draw_rect(Rect2(bed, Vector2(17, 5)), Color("#765d43"))
-				for leaf in range(3):
-					draw_rect(Rect2(bed + Vector2(2.0 + leaf * 5.0, -3.0), Vector2(3, 4)), Color("#8fc16a"))
+				_draw_growing_plants(bed + Vector2(2, 0), 3, 5.0, float(i) * 3.1, Color("#8fc16a"))
 			_draw_ellipse(center + Vector2(55, -28), Vector2(8, 5), Color("#6ba5a0"))
 		"Orc":
 			# Stone-working yard and stacked blocks.
@@ -827,14 +826,31 @@ func _draw_village_ground(center: Vector2, race: String, house_color: Color) -> 
 				draw_rect(Rect2(mushroom + Vector2(2, 1), Vector2(2, 1)), Color("#f0d6ad"))
 			draw_rect(Rect2(center + Vector2(48, -32), Vector2(15, 4)), Color("#8b6846"))
 		_:
-			# Human village: a compact vegetable plot.
+			# Human vegetable rows have three visible growth stages.
 			for row in range(3):
 				draw_line(center + Vector2(-65, 30 + row * 7), center + Vector2(-37, 30 + row * 7), Color("#765b3d"), 2.0)
-				for plant in range(4):
-					draw_rect(Rect2(center + Vector2(-63 + plant * 7, 25 + row * 7), Vector2(3, 4)), Color("#86aa54"))
+				_draw_growing_plants(center + Vector2(-63, 25 + row * 7), 4, 7.0, float(row) * 4.0, Color("#86aa54"))
 	_draw_ellipse(center + Vector2(-52, -28), Vector2(7, 4), Color("#34583b"))
 	draw_rect(Rect2(center + Vector2(-55, -43), Vector2(6, 16)), Color("#725037"))
 	draw_rect(Rect2(center + Vector2(-62, -49), Vector2(20, 12)), house_color.darkened(0.10))
+
+
+func _draw_growing_plants(origin: Vector2, plant_count: int, spacing: float, phase_offset: float, leaf_color: Color) -> void:
+	# Each plant advances through seedling, leafy and mature stages on a slow loop.
+	# Per-plant offsets prevent every crop from changing at the same instant.
+	for i in range(plant_count):
+		var cycle := fposmod(water_time + phase_offset + float(i) * 2.3, 24.0)
+		var stage := int(cycle / 8.0)
+		var plant_position := origin + Vector2(float(i) * spacing, 0.0)
+		if stage == 0:
+			draw_rect(Rect2(plant_position + Vector2(1, 0), Vector2(2, 2)), leaf_color.darkened(0.18))
+		elif stage == 1:
+			draw_rect(Rect2(plant_position + Vector2(1, -2), Vector2(2, 4)), leaf_color)
+			draw_rect(Rect2(plant_position + Vector2(-1, -1), Vector2(2, 2)), leaf_color.lightened(0.12))
+		else:
+			draw_rect(Rect2(plant_position + Vector2(1, -4), Vector2(2, 6)), leaf_color)
+			draw_rect(Rect2(plant_position + Vector2(-1, -2), Vector2(3, 3)), leaf_color.lightened(0.16))
+			draw_rect(Rect2(plant_position + Vector2(2, -2), Vector2(2, 3)), leaf_color.darkened(0.12))
 
 
 func _draw_village_path(center: Vector2, house_count: int, race: String) -> void:
