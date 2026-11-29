@@ -114,15 +114,22 @@ Human vegetable plots and elven herb beds now show three visual growth stages. I
 
 The four founding settlements now render with race-specific house silhouettes and materials. Human homes use timber-and-plaster walls and pitched roofs; elven homes use pale walls and layered leaf-like roofs; orc homes use heavy stone walls and broad roofs; goblin homes use low burrow-like huts with patched timber. Each settlement also has a matching communal detail area and small paths. These are procedural placeholder structures, not final hand-authored art. The renderer still needs a Godot 4.7 runtime check and Android performance testing.
 
-## Functional village buildings
+## Functional village buildings and profession assignments
 
-Settlements now follow race-specific construction plans and spend stored wood and materials to build functional farms, markets, forges, workshops and warehouses. Farms increase food production; markets add crafted-goods income; workshops and forges convert stored inputs into goods; warehouses increase each resource stock limit. Builders construct one planned building at a time, and residents record completed construction in their memories. The village renderer displays a distinct structure for each completed building.
+Settlements use race-specific construction plans. Professions are linked to the structures they need: farmers and gatherers use farms, woodworkers use lumber camps, stoneworkers use quarries, blacksmiths use forges, artisans use workshops, merchants use markets, scouts use watch posts, and builders use a construction yard. Non-builder workers wait at home until their workplace has actually been built.
 
-This is a first-pass economic simulation: markets do not yet trade with other villages, buildings do not have workers assigned to them, and construction is instantaneous. Godot 4.7 runtime and Android performance validation are still required.
+Builders collect the resource the settlement currently lacks most, then return to the village stockpile before working at the construction yard. Construction consumes stored wood and stone/materials. The building renderer supports farms, lumber camps, quarries, workshops, markets, forges, warehouses, watch posts and construction yards. Construction placement is still instantaneous after the required resources have been delivered; a full multi-stage construction site with scaffolding and progress remains future work.
 
+## Resource collection and transport
 
-## Villager workday routines
+Each settlement has visible local resource points for wood, stone and food. Their stocks decrease when a worker gathers them and regenerate gradually over time. Villagers travel to a selected resource point, perform a gathering action, carry a visible cargo marker back to the village stockpile, and only then add the delivered quantity to village inventory. Stone deliveries are converted into the settlement's materials stock. A worker keeps its selected node while that node remains stocked, avoiding unnecessary target switching.
 
-Each inhabitant now follows a lightweight workday loop: travel to a role-specific workplace area, work for a shift, return to a home position, rest briefly, then leave for the next shift. Resource production from professions is counted only while the villager is in the working state; food consumption continues for every resident. Work and home positions are deterministic within each settlement, and movement reuses the existing low-cost local movement model.
+The current simulation is local to each settlement. It does not yet include trade routes between villages, carts, storage buildings with physical interiors, or resource extraction across the wider continent.
 
-This is an initial schedule simulation, not a full logistics system: villagers do not yet carry visible resource loads, collect items from distant nodes, or get assigned to individual building interiors. Completed buildings still apply their existing village-level production effects. Validate parsing and behavior in Godot 4.7 before treating this as runtime-tested.
+## Work animations and village growth
+
+Villagers display animated actions while working: chopping wood, cultivating food, mining stone, forging, crafting and hammering at the construction yard. Their walk cycle also animates while moving. These are procedural tool overlays and atlas walk frames, not final hand-authored animation sheets.
+
+Population and development are tracked per settlement. Sustained food reserves and deliveries increase development; population, completed buildings and development determine the settlement tier. Each house supports up to two residents. When food reserves and growth conditions are sufficient, a new resident is generated, assigned a profession and added to the simulation. Villages construct additional houses as their population and prosperity require, up to the current prototype limits.
+
+All of these systems are initial gameplay implementations. GDScript integration has been statically checked, but runtime parsing, actual behavior and Android performance still need validation in Godot 4.7.
