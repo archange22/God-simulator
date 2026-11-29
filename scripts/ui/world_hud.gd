@@ -238,11 +238,14 @@ func _render_population_village(index: int) -> void:
 	for resident in population_data.get("residents", []):
 		if str(resident.get("village", "")) != str(village.get("name", "")):
 			continue
-		var parent_text := ""
+		var family_links := ""
 		var parents: Array = resident.get("parents", [])
+		var children: Array = resident.get("children", [])
 		if not parents.is_empty():
-			parent_text = " — Parents : " + str(parents)
-		population_list.add_item(str(resident.get("name", "")) + " — " + str(resident.get("race", "")) + " — " + str(resident.get("job", "")) + " — " + str(resident.get("family", "")) + parent_text)
+			family_links += " — Parents : " + str(parents)
+		if not children.is_empty():
+			family_links += " — Enfants : " + str(children)
+		population_list.add_item(str(resident.get("name", "")) + " — " + str(resident.get("life_stage", "")) + " — " + str(resident.get("race", "")) + " — " + str(resident.get("job", "")) + " — " + str(resident.get("family", "")) + family_links)
 	var family_text := "Familles :"
 	for family_name in families.keys():
 		family_text += "\n" + str(family_name) + " (" + str(families[family_name]) + " membre(s))"
