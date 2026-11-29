@@ -604,13 +604,16 @@ func _draw_terrain_tiles() -> void:
 			var tile_center := tile_position + Vector2(16.0, 16.0)
 			if not _is_land_point(tile_center):
 				continue
-			var tile_index := 0
+			var biome_index := 0
 			if _is_desert_point(tile_center):
-				tile_index = 2
+				biome_index = 2
 			elif Geometry2D.is_point_in_polygon(tile_center, marsh_region) or Geometry2D.is_point_in_polygon(tile_center, southern_marsh_region):
-				tile_index = 3
+				biome_index = 3
 			elif _is_forest_point(tile_center):
-				tile_index = 1
+				biome_index = 1
+			# Stable coordinate hashing selects a variant without runtime randomness.
+			var variant_index := posmod(tile_x * 17 + tile_y * 31 + tile_x * tile_y * 3, 4)
+			var tile_index := biome_index * 4 + variant_index
 			var source := Rect2(Vector2(tile_index * 32, 0), Vector2(32, 32))
 			var destination := Rect2(tile_position, Vector2(32, 32))
 			draw_texture_rect_region(terrain_atlas, destination, source, Color.WHITE, false, true)
