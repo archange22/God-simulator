@@ -163,3 +163,10 @@ Keyboard controls on PC:
 - Escape: open or close the system panel
 
 Touchscreen map exploration remains available by dragging with one finger and pinch-zooming with two fingers. Buttons are ordinary Godot Controls and respond to touch as well as mouse clicks. These controls are implemented in source but still require Godot 4.7 runtime and physical Android device testing.
+
+
+## Population register, families and demographics
+
+The **Population** gameplay button opens the village register. Select one of the four settlements to inspect its residents, race, profession and household. The overview shows current population, settlement tier, recorded births, net change from the initial population, profession counts and a compact population history. Choosing a village in the register also moves the camera to it; tapping a village on the map opens the same register for that settlement.
+
+Founding residents are grouped into a household per village. When the existing growth conditions produce a new resident, the simulation records up to two existing villagers as parents and adds the child to their family records. This is an initial family and demographic ledger, not yet a complete life simulation: age progression, mortality, partnership formation and a graphical family tree are not implemented. The project still needs Godot 4.7 runtime parsing and Android/PC testing; these changes have only received source-level checks.
