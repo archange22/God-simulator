@@ -145,7 +145,7 @@ func _advance_economies(villagers: Array) -> void:
 		if not settlement_economies.has(villager.settlement_name):
 			continue
 		var stock: Dictionary = settlement_economies[villager.settlement_name]
-		stock["food"] = float(stock["food"]) + 0.15
+		stock["food"] = float(stock["food"]) + 0.25
 		var profession := villager.job.to_lower()
 		if profession.contains("cultivateur") or profession.contains("cultivatrice"):
 			stock["food"] = float(stock["food"]) + 1.4
@@ -167,11 +167,11 @@ func _advance_economies(villagers: Array) -> void:
 		if not settlement_economies.has(villager.settlement_name):
 			continue
 		var village_stock: Dictionary = settlement_economies[villager.settlement_name]
-		if float(village_stock["food"]) >= 1.0:
-			village_stock["food"] = float(village_stock["food"]) - 1.0
-			villager.hunger = maxf(0.0, villager.hunger - 12.0)
+		if float(village_stock["food"]) >= 0.25:
+			village_stock["food"] = float(village_stock["food"]) - 0.25
+			villager.hunger = maxf(0.0, villager.hunger - 4.0)
 		else:
-			villager.hunger = minf(100.0, villager.hunger + 8.0)
+			villager.hunger = minf(100.0, villager.hunger + 3.0)
 		settlement_economies[villager.settlement_name] = village_stock
 
 
