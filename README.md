@@ -146,3 +146,20 @@ Work visuals include chopping, cultivating, mining, forging, crafting/trading an
 Settlement development tracks population, housing, available food, delivered resources, buildings and a development score. Villages can progress through settlement levels; when the growth threshold is reached and food and housing capacity are sufficient, a new resident is created and assigned a profession. Building plans and initial job orders are arranged so the founding workers can activate their first relevant facilities.
 
 This is a first logistics milestone, not a complete simulation: resource sites are simplified local nodes near villages rather than a full forestry/mining/farming system distributed over the continent; pathfinding is direct and local; construction is still completed on the society timer rather than through a staged construction-progress animation; there is no inter-village transport yet. Godot 4.7 parsing, gameplay behavior and Android performance still require a real runtime test.
+
+
+## Gameplay controls
+
+The in-game HUD includes touch-friendly buttons for pause/resume, simulation speed (1x, 2x and 3x), cycling through settlements, zooming and opening the system help panel. The information overlay can be hidden independently.
+
+Keyboard controls on PC:
+- WASD or arrow keys: move the camera
+- Space: pause/resume
+- 1, 2, 3: set simulation speed
+- Plus / equals or keypad plus: zoom in
+- Minus or keypad minus: zoom out
+- Tab: focus the next settlement
+- H: show or hide the information overlay
+- Escape: open or close the system panel
+
+Touchscreen map exploration remains available by dragging with one finger and pinch-zooming with two fingers. Buttons are ordinary Godot Controls and respond to touch as well as mouse clicks. These controls are implemented in source but still require Godot 4.7 runtime and physical Android device testing.
