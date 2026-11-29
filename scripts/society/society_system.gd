@@ -164,7 +164,7 @@ func _advance_economies(villagers: Array) -> void:
 			stock["materials"] = float(stock["materials"]) + 0.8
 		elif profession.contains("artisan") or profession.contains("inventeur") or profession.contains("réparateur"):
 			stock["goods"] = float(stock["goods"]) + 0.6
-		elif profession.contains("bâtisseur"):
+		elif (profession.contains("bâtisseur") or profession.contains("bâtisseuse")):
 			stock["materials"] = float(stock["materials"]) + 0.5
 			stock["wood"] = float(stock["wood"]) + 0.3
 		settlement_economies[villager.settlement_name] = stock
@@ -187,7 +187,7 @@ func _advance_construction(villagers: Array, settlements: Array[Dictionary]) -> 
 		var settlement_name := str(settlement["name"])
 		var builders := 0
 		for villager in villagers:
-			if villager.settlement_name == settlement_name and villager.job.to_lower().contains("bâtisseur"):
+			if villager.settlement_name == settlement_name and (villager.job.to_lower().contains("bâtisseur") or villager.job.to_lower().contains("bâtisseuse")):
 				builders += 1
 		if builders == 0 or int(settlement["houses"]) >= 6:
 			continue
