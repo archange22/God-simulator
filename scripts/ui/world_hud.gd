@@ -141,10 +141,10 @@ func _build_population_panel() -> void:
 	population_panel = _make_panel()
 	population_panel.set_anchors_preset(Control.PRESET_CENTER)
 	population_panel.offset_left = -270.0
-	population_panel.offset_top = -220.0
+	population_panel.offset_top = -240.0
 	population_panel.offset_right = 270.0
-	population_panel.offset_bottom = 220.0
-	population_panel.custom_minimum_size = Vector2(540.0, 440.0)
+	population_panel.offset_bottom = 240.0
+	population_panel.custom_minimum_size = Vector2(540.0, 480.0)
 	population_panel.visible = false
 	add_child(population_panel)
 	var column := VBoxContainer.new()
@@ -343,14 +343,14 @@ func _apply_control_layout() -> void:
 		controls_panel.offset_left = 12.0
 		controls_panel.offset_top = 128.0
 		controls_panel.offset_right = 144.0
-		controls_panel.offset_bottom = 0.0
+		controls_panel.offset_bottom = 500.0
 	elif control_layout == LAYOUT_RIGHT:
 		controls_panel.anchor_left = 1.0
 		controls_panel.anchor_right = 1.0
 		controls_panel.offset_left = -144.0
 		controls_panel.offset_top = 128.0
 		controls_panel.offset_right = -12.0
-		controls_panel.offset_bottom = 460.0
+		controls_panel.offset_bottom = 500.0
 	else:
 		controls_panel.anchor_left = 0.5
 		controls_panel.anchor_right = 0.5
