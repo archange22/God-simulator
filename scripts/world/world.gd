@@ -511,6 +511,7 @@ func _on_system_menu_toggled(is_open: bool) -> void:
 		dragging_mouse = false
 		dragging_touch = false
 		active_touches.clear()
+		touch_start_positions.clear()
 		previous_pinch_distance = 0.0
 
 
