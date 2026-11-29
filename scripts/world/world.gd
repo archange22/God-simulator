@@ -41,6 +41,7 @@ var desert_rocks: Array[Vector2] = []
 var ocean_waves: Array[Vector2] = []
 var bird_origins: Array[Vector2] = []
 var resource_nodes: Array[Dictionary] = []
+var resource_nodes: Array[Dictionary] = []
 
 var water_time := 0.0
 var redraw_accumulator := 0.0
@@ -88,15 +89,14 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	# Run deterministic 0.10-second simulation steps independently from rendering.
-	# A small catch-up limit prevents a long frame from freezing the game.
+	# Advance a bounded fixed-step simulation independently from drawing.
 	simulation_accumulator += delta
 	var simulation_steps := 0
 	while simulation_accumulator >= SIMULATION_STEP and simulation_steps < MAX_SIMULATION_STEPS_PER_FRAME:
 		for villager in villagers:
 			var assignment := _get_villager_assignment(villager)
 			villager.advance(SIMULATION_STEP, _get_villager_bounds(villager), assignment)
-			society.resolve_villager_logistics(villager, resource_nodes)
+			society.resolve_villager_logistics(villager, resource_nodes, settlements)
 		_regenerate_resource_nodes(SIMULATION_STEP)
 		var new_residents: Array[Dictionary] = society.advance_society(villagers, SIMULATION_STEP, settlements)
 		for resident_data in new_residents:
@@ -167,8 +167,12 @@ func _get_population_summary() -> String:
 		summary += "  |  " + short_name + " " + str(population) + " (N" + str(settlement.get("level", 1)) + ")"
 	return summary
 
-
-
+func _get_villager_bounds(villager) -> Rect2:
+	for settlement in settlements:
+		if str(settlement["name"]) == villager.settlement_name:
+			var center: Vector2 = settlement["center"]
+			return Rect2(center - Vector2(175.0, 160.0), Vector2(350.0, 320.0))
+	return Rect2(Vector2(230.0, 240.0), Vector2(350.0, 320.0))
 
 
 func _find_settlement(settlement_name: String) -> Dictionary:
@@ -180,11 +184,18 @@ func _find_settlement(settlement_name: String) -> Dictionary:
 
 func _get_building_anchor(settlement: Dictionary, building_type: String) -> Vector2:
 	var center: Vector2 = settlement.get("center", Vector2.ZERO)
-	var buildings: Array = settlement.get("buildings", [])
-	var index := buildings.find(building_type)
-	if index < 0:
-		return center
-	return center + BUILDING_OFFSETS[posmod(index, BUILDING_OFFSETS.size())]
+	var offsets := {
+		"farm": Vector2(-58.0, -12.0),
+		"lumber_camp": Vector2(58.0, -12.0),
+		"quarry": Vector2(58.0, 43.0),
+		"market": Vector2(-58.0, 43.0),
+		"forge": Vector2(0.0, -62.0),
+		"warehouse": Vector2(0.0, 68.0),
+		"workshop": Vector2(-88.0, -58.0),
+		"construction_yard": Vector2(0.0, 12.0),
+		"watch_post": Vector2(-88.0, 68.0)
+	}
+	return center + offsets.get(building_type, Vector2.ZERO)
 
 
 func _get_villager_assignment(villager) -> Dictionary:
@@ -192,18 +203,17 @@ func _get_villager_assignment(villager) -> Dictionary:
 	if settlement.is_empty():
 		return {}
 	var assignment: Dictionary = society.get_worker_assignment(villager, settlement)
-	if assignment.is_empty():
-		return {}
 	var center: Vector2 = settlement["center"]
 	var building_type := str(assignment.get("building_type", ""))
-	var building_anchor := _get_building_anchor(settlement, building_type)
-	assignment["workplace_position"] = building_anchor + Vector2(16.0, 28.0)
+	var building_position := _get_building_anchor(settlement, building_type)
+	assignment["workplace_position"] = building_position + Vector2(16.0, 28.0)
 	assignment["home_position"] = center + Vector2(
 		float(posmod(villager.identifier, 4) - 1.5) * 13.0,
-		42.0 + float(posmod(villager.identifier, 2)) * 8.0
+		48.0 + float(posmod(villager.identifier, 2)) * 8.0
 	)
 	var stockpile_position := center + Vector2(0.0, 47.0)
-	if settlement.get("buildings", []).has("warehouse"):
+	var buildings: Array = settlement.get("buildings", [])
+	if buildings.has("warehouse"):
 		stockpile_position = _get_building_anchor(settlement, "warehouse") + Vector2(19.0, 28.0)
 	assignment["stockpile_position"] = stockpile_position
 	var resource_type := str(assignment.get("resource_type", ""))
@@ -243,9 +253,9 @@ func _get_nearest_resource_node(villager, resource_type: String) -> Dictionary:
 func _build_resource_nodes() -> void:
 	resource_nodes.clear()
 	var resource_layout := {
-		"wood": [Vector2(-132.0, -72.0), Vector2(-122.0, -42.0)],
-		"stone": [Vector2(132.0, -72.0), Vector2(122.0, -42.0)],
-		"food": [Vector2(-132.0, 95.0), Vector2(-102.0, 112.0)]
+		"wood": [Vector2(-148.0, -34.0), Vector2(-132.0, -55.0)],
+		"stone": [Vector2(148.0, -34.0), Vector2(132.0, -55.0)],
+		"food": [Vector2(0.0, 137.0), Vector2(-28.0, 126.0)]
 	}
 	for settlement in settlements:
 		var settlement_name := str(settlement["name"])
@@ -258,9 +268,9 @@ func _build_resource_nodes() -> void:
 					"settlement_name": settlement_name,
 					"type": str(resource_type),
 					"position": center + offsets[node_index],
-					"amount": 16.0,
-					"max_amount": 16.0,
-					"regeneration": 0.14
+					"amount": 18.0 if resource_type == "wood" else (16.0 if resource_type == "stone" else 22.0),
+					"max_amount": 22.0 if resource_type == "wood" else (20.0 if resource_type == "stone" else 28.0),
+					"regeneration": 0.14 if resource_type == "wood" else (0.10 if resource_type == "stone" else 0.24)
 				})
 
 
@@ -269,16 +279,9 @@ func _regenerate_resource_nodes(delta: float) -> void:
 		var node: Dictionary = resource_nodes[node_index]
 		var amount := float(node.get("amount", 0.0))
 		var maximum := float(node.get("max_amount", 16.0))
-		node["amount"] = minf(maximum, amount + delta * float(node.get("regeneration", 0.14)))
+		amount = minf(maximum, amount + delta * float(node.get("regeneration", 0.14)))
+		node["amount"] = amount
 		resource_nodes[node_index] = node
-
-
-func _get_villager_bounds(villager) -> Rect2:
-	for settlement in settlements:
-		if str(settlement["name"]) == villager.settlement_name:
-			var center: Vector2 = settlement["center"]
-			return Rect2(center - Vector2(160.0, 150.0), Vector2(320.0, 300.0))
-	return Rect2(Vector2(245.0, 255.0), Vector2(320.0, 300.0))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -929,10 +932,9 @@ func _draw_settlements() -> void:
 			var angle := TAU * float(house_index) / 6.0
 			var offset := Vector2(cos(angle) * 31.0, sin(angle) * 23.0)
 			_draw_village_house(center + offset, house_color, race, house_index)
-		var building_positions: Dictionary = settlement.get("building_positions", {})
 		for building_value in settlement.get("buildings", []):
 			var building_type := str(building_value)
-			var building_position: Vector2 = building_positions.get(building_type, center)
+			var building_position := _get_building_anchor(settlement, building_type)
 			_draw_village_building(building_position, building_type, house_color)
 		draw_rect(Rect2(center + Vector2(-4.0, -55.0), Vector2(8.0, 8.0)), house_color)
 		draw_string(ThemeDB.fallback_font, center + Vector2(-52.0, -62.0), str(settlement["name"]) + "  N" + str(settlement.get("level", 1)), HORIZONTAL_ALIGNMENT_LEFT, 165.0, 17, Color("#fff0ca"))
@@ -1150,38 +1152,36 @@ func _draw_village_house(position: Vector2, house_color: Color, race: String, ho
 
 func _draw_resource_nodes() -> void:
 	var visible := _visible_world_rect(55.0)
-	for settlement in settlements:
-		var nodes: Dictionary = settlement.get("resource_nodes", {})
-		for resource_key in nodes.keys():
-			var node: Dictionary = nodes[resource_key]
-			var position: Vector2 = node["position"]
-			if not visible.has_point(position):
-				continue
-			var amount := float(node.get("stock", 0.0))
-			var maximum := maxf(1.0, float(node.get("capacity", 1.0)))
-			match str(resource_key):
-				"wood":
-					_draw_ellipse(position + Vector2(5, 9), Vector2(13, 4), Color("#31553a"))
-					draw_rect(Rect2(position + Vector2(-7, 1), Vector2(14, 4)), Color("#a77948"))
-					draw_rect(Rect2(position + Vector2(-4, -2), Vector2(12, 4)), Color("#c18a50"))
-					draw_rect(Rect2(position + Vector2(0, -15), Vector2(6, 15)), Color("#765037"))
-					draw_rect(Rect2(position + Vector2(-5, -20), Vector2(16, 10)), Color("#39794b"))
-					draw_rect(Rect2(position + Vector2(-2, -25), Vector2(10, 8)), Color("#5b9854"))
-				"materials":
-					_draw_ellipse(position + Vector2(4, 8), Vector2(14, 4), Color("#465447"))
-					draw_rect(Rect2(position + Vector2(-8, 0), Vector2(12, 8)), Color("#858b82"))
-					draw_rect(Rect2(position + Vector2(1, -3), Vector2(13, 11)), Color("#9da198"))
-					draw_rect(Rect2(position + Vector2(4, -6), Vector2(6, 4)), Color("#c0c1b1"))
-				"food":
-					draw_rect(Rect2(position + Vector2(-12, 3), Vector2(26, 9)), Color("#765b3d"))
-					for row in range(2):
-						draw_line(position + Vector2(-10, 5 + row * 5), position + Vector2(12, 5 + row * 5), Color("#c1a16d"), 1.5)
-						for plant in range(4):
-							var plant_position := position + Vector2(-8 + plant * 6, 4 + row * 5)
-							draw_rect(Rect2(plant_position + Vector2(1, -5), Vector2(2, 6)), Color("#79a951"))
-							draw_rect(Rect2(plant_position + Vector2(-1, -3), Vector2(3, 2)), Color("#a6c66b"))
-			draw_rect(Rect2(position + Vector2(-10, 17), Vector2(22, 3)), Color("#253c32"))
-			draw_rect(Rect2(position + Vector2(-10, 17), Vector2(22.0 * amount / maximum, 3)), Color("#d8c27d"))
+	for node in resource_nodes:
+		var position: Vector2 = node["position"]
+		if not visible.has_point(position):
+			continue
+		var node_type := str(node["type"])
+		var amount := float(node["amount"])
+		var maximum := maxf(1.0, float(node["max_amount"]))
+		match node_type:
+			"wood":
+				_draw_ellipse(position + Vector2(5, 9), Vector2(13, 4), Color("#31553a"))
+				draw_rect(Rect2(position + Vector2(-7, 1), Vector2(14, 4)), Color("#a77948"))
+				draw_rect(Rect2(position + Vector2(-4, -2), Vector2(12, 4)), Color("#c18a50"))
+				draw_rect(Rect2(position + Vector2(0, -15), Vector2(6, 15)), Color("#765037"))
+				draw_rect(Rect2(position + Vector2(-5, -20), Vector2(16, 10)), Color("#39794b"))
+				draw_rect(Rect2(position + Vector2(-2, -25), Vector2(10, 8)), Color("#5b9854"))
+			"stone":
+				_draw_ellipse(position + Vector2(4, 8), Vector2(14, 4), Color("#465447"))
+				draw_rect(Rect2(position + Vector2(-8, 0), Vector2(12, 8)), Color("#858b82"))
+				draw_rect(Rect2(position + Vector2(1, -3), Vector2(13, 11)), Color("#9da198"))
+				draw_rect(Rect2(position + Vector2(4, -6), Vector2(6, 4)), Color("#c0c1b1"))
+			"food":
+				draw_rect(Rect2(position + Vector2(-12, 3), Vector2(26, 9)), Color("#765b3d"))
+				for row in range(2):
+					draw_line(position + Vector2(-10, 5 + row * 5), position + Vector2(12, 5 + row * 5), Color("#c1a16d"), 1.5)
+					for plant in range(4):
+						var plant_position := position + Vector2(-8 + plant * 6, 4 + row * 5)
+						draw_rect(Rect2(plant_position + Vector2(1, -5), Vector2(2, 6)), Color("#79a951"))
+						draw_rect(Rect2(plant_position + Vector2(-1, -3), Vector2(3, 2)), Color("#a6c66b"))
+		draw_rect(Rect2(position + Vector2(-10, 17), Vector2(22, 3)), Color("#253c32"))
+		draw_rect(Rect2(position + Vector2(-10, 17), Vector2(22.0 * amount / maximum, 3)), Color("#d8c27d"))
 
 
 func _draw_villagers() -> void:
@@ -1226,42 +1226,41 @@ func _draw_villager(villager) -> void:
 
 
 func _draw_villager_action(villager) -> void:
-	var animation := str(villager.work_animation)
-	if animation.is_empty() or animation == "idle" or animation == "carry":
+	var action := str(villager.activity)
+	if action.is_empty():
 		return
 	var phase := sin(water_time * 10.0 + float(villager.identifier) * 1.7)
 	var hand := villager.position + Vector2(23.0, -18.0)
-	match animation:
-		"chop":
+	match action:
+		"chopping":
 			var axe_tip := hand + Vector2(7.0 + phase * 4.0, -9.0 + absf(phase) * 3.0)
 			draw_line(hand, axe_tip, Color("#765239"), 2.0)
 			draw_rect(Rect2(axe_tip + Vector2(-2.0, -2.0), Vector2(6.0, 3.0)), Color("#b7c1b1"))
-			draw_line(villager.position + Vector2(15, 4), villager.position + Vector2(26, 4), Color("#b17a47"), 3.0)
-		"farm":
+		"cultivating":
 			var hoe_tip := hand + Vector2(8.0 + phase * 3.0, 5.0)
 			draw_line(hand, hoe_tip, Color("#765239"), 2.0)
 			draw_line(hoe_tip, hoe_tip + Vector2(5, 0), Color("#c0b99f"), 2.0)
 			draw_rect(Rect2(villager.position + Vector2(24, -4), Vector2(3, 3)), Color("#9ac66b"))
-		"forge":
+		"forging":
 			draw_rect(Rect2(villager.position + Vector2(22, -2), Vector2(10, 5)), Color("#6b6257"))
 			draw_line(hand, hand + Vector2(5.0, -8.0 + phase * 3.0), Color("#765239"), 3.0)
 			if int(water_time * 12.0 + float(villager.identifier)) % 3 == 0:
 				draw_line(villager.position + Vector2(29, -12), villager.position + Vector2(34, -17), Color("#f0c66d"), 2.0)
 				draw_rect(Rect2(villager.position + Vector2(34, -10), Vector2(3, 3)), Color("#f0c66d"))
-		"build":
+		"building":
 			draw_rect(Rect2(villager.position + Vector2(22, 1), Vector2(8, 7)), Color("#b99a6b"))
 			draw_line(hand, hand + Vector2(7.0, -7.0 + phase * 3.0), Color("#765239"), 3.0)
 			draw_rect(Rect2(villager.position + Vector2(28, -9), Vector2(5, 3)), Color("#b7c1b1"))
-		"mine":
+		"mining":
 			var pick_tip := hand + Vector2(9.0, -8.0 + phase * 3.0)
 			draw_line(hand, pick_tip, Color("#765239"), 2.0)
 			draw_line(pick_tip + Vector2(-4, -2), pick_tip + Vector2(5, 2), Color("#b7c1b1"), 2.0)
-		"trade":
+		"trading":
 			draw_rect(Rect2(villager.position + Vector2(23, -4), Vector2(7, 6)), Color("#d6b45e"))
 			draw_rect(Rect2(villager.position + Vector2(31, -4), Vector2(5, 6)), Color("#9e6651"))
-		"craft":
-			draw_line(hand, hand + Vector2(8.0, -4.0 + phase * 2.0), Color("#765239"), 2.0)
-			draw_rect(Rect2(villager.position + Vector2(25, -3), Vector2(9, 5)), Color("#b99a6b"))
+		"scouting":
+			draw_line(hand, hand + Vector2(8, -7), Color("#765239"), 2.0)
+			draw_rect(Rect2(hand + Vector2(6, -11), Vector2(4, 4)), Color("#d7c18c"))
 
 
 func _draw_carried_resource(villager) -> void:
@@ -1272,7 +1271,7 @@ func _draw_carried_resource(villager) -> void:
 		"wood":
 			draw_rect(Rect2(marker_position, Vector2(9, 4)), Color("#b17a47"))
 			draw_line(marker_position + Vector2(2, 1), marker_position + Vector2(7, 1), Color("#e0bd80"), 1.0)
-		"materials":
+		"stone":
 			draw_rect(Rect2(marker_position, Vector2(8, 6)), Color("#9da198"))
 			draw_rect(Rect2(marker_position + Vector2(2, -2), Vector2(4, 3)), Color("#c0c1b1"))
 		"food":
