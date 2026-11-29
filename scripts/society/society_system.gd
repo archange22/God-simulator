@@ -186,7 +186,8 @@ func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> D
 				"population": population, "level": int(settlement.get("level", 1)),
 				"births": int(settlement.get("birth_count", 0)),
 				"change": population - initial_population,
-				"professions": profession_counts, "families": family_counts
+				"professions": profession_counts, "families": family_counts,
+				"history": settlement.get("demographic_history", [])
 		})
 	return {"villages": village_rows, "residents": resident_rows, "total_population": villagers.size()}
 
@@ -476,6 +477,12 @@ func _advance_settlement_development(villagers: Array, settlements: Array[Dictio
 		settlement["population"] = population
 		if int(settlement.get("starting_population", 0)) == 0 and population > 0:
 			settlement["starting_population"] = population
+		var history: Array = settlement.get("demographic_history", [])
+		if history.is_empty() or int(history[history.size() - 1].get("population", -1)) != population:
+			history.append({"population": population, "births": int(settlement.get("birth_count", 0))})
+			if history.size() > 12:
+				history.pop_front()
+			settlement["demographic_history"] = history
 		var stock: Dictionary = settlement_economies.get(settlement_name, {})
 		var food_secure := float(stock.get("food", 0.0)) >= float(population) * 2.0
 		var deliveries := float(settlement.get("delivered_total", 0.0))
