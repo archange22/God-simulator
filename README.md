@@ -2,7 +2,7 @@
 
 Pixel-art 2D god simulation for Android and PC, built with Godot 4.
 
-## Current milestone — Island foundation
+## Current milestone — Expanded island and first inhabitants
 
 The first scene is a procedural tropical island drawn with Godot's built-in 2D drawing API. No external art assets, audio files or network access are required.
 
@@ -11,7 +11,10 @@ Current scene features:
 - Mobile orientation explicitly set to landscape
 - Larger irregular island with layered shoreline, beach, grass and soft ground shadow
 - Shallow-water reef, color variation and slowly moving surface highlights
-- Deterministic vegetation, rocks, bushes and sand details
+- Expanded island footprint with deterministic vegetation, rocks, bushes and sand details
+- Seven named first inhabitants: humans, elves, orcs and a goblin
+- Individual curiosity, sociability and courage traits, plus hunger, fatigue, current goals and a short memory log
+- Lightweight autonomous wandering and distinct race silhouettes
 - Patches of poor, dry soil with sparse dry grass and small cracks
 - Tree crowns sway gently while trunks and shadows remain anchored
 - Small birds cross the sky, butterflies drift over the island, and leaves fall in the breeze
@@ -40,11 +43,10 @@ The main scene is `scenes/world/world.tscn`.
 
 ## Development roadmap
 
-1. Island and world foundation
-2. Seven villagers and basic movement
-3. Food, rest and safety needs
-4. Faith generation
-5. First miracle: rain
-6. Local save and load
+1. Island and first autonomous inhabitants
+2. Homes, food, rest and safety needs
+3. Relationships, social memory and race cultures
+4. Faith generation and first miracle: rain
+5. Local save and load
 
 The initial prototype is offline-first and uses no paid API.
