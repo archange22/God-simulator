@@ -1,0 +1,45 @@
+name: Godot validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.7
+        uses: solarlabyrinth/action-setup-godot@v3
+        with:
+          version: 4.7-stable
+          csharp: false
+          export-templates: false
+
+      - name: Import project and load editor
+        run: godot --headless --path . --editor --quit --log-file godot-editor.log
+
+      - name: Parse GDScript
+        run: godot --headless --path . --check-only --script res://scripts/world/world.gd --log-file gdscript-check.log
+
+      - name: Run main scene smoke test
+        run: godot --headless --path . --quit-after 30 --log-file runtime-smoke.log
+
+      - name: Fail on Godot errors
+        if: always()
+        run: |
+          for file in godot-editor.log gdscript-check.log runtime-smoke.log; do
+            if [ -f "$file" ] && grep -E "SCRIPT ERROR|Parse Error|ERROR:" "$file"; then
+              echo "Godot reported an error in $file"
+              exit 1
+            fi
+          done
