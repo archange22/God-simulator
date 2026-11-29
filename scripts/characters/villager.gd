@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Autonomous inhabitant with assigned work, visible hauling and rest cycles.
+## Autonomous inhabitant with assigned work, resource hauling and rest cycles.
 
 var identifier: int
 var display_name: String
@@ -17,7 +17,6 @@ var hunger: float = 0.0
 var tiredness: float = 0.0
 var current_goal: String = "explore"
 var is_moving: bool = false
-var is_working: bool = false
 var facing_direction: Vector2 = Vector2.DOWN
 var memories: Array[String] = []
 var culture_name: String = ""
@@ -29,21 +28,20 @@ var relationships: Dictionary = {}
 var rivalries: Array[int] = []
 var rng := RandomNumberGenerator.new()
 
-# The active assignment is refreshed by the world each simulation step.
 var assigned_building: String = ""
 var work_mode: String = "gather"
-var assigned_activity: String = ""
-var activity: String = ""
-var resource_type: String = ""
-var resource_node_id: String = ""
-var resource_available: bool = false
+var task_resource: String = ""
+var work_animation: String = "idle"
+var work_state: String = "waiting_for_building"
+var is_working: bool = false
 var workplace_active: bool = false
-var work_state: String = "to_source"
+var resource_available: bool = false
+var resource_node_id: String = ""
 var work_timer: float = 0.0
 var rest_timer: float = 0.0
 var home_position: Vector2 = Vector2.ZERO
 var workplace_position: Vector2 = Vector2.ZERO
-var resource_position: Vector2 = Vector2.ZERO
+var source_position: Vector2 = Vector2.ZERO
 var stockpile_position: Vector2 = Vector2.ZERO
 var carried_resource: String = ""
 var carried_amount: float = 0.0
@@ -75,82 +73,72 @@ func advance(delta: float, bounds: Rect2, assignment: Dictionary) -> void:
 	if assignment.is_empty():
 		is_moving = false
 		is_working = false
-		activity = ""
+		work_animation = "idle"
 		return
 
 	assigned_building = str(assignment.get("building_type", assigned_building))
 	work_mode = str(assignment.get("work_mode", work_mode))
-	assigned_activity = str(assignment.get("activity", assigned_activity))
-	resource_type = str(assignment.get("resource_type", resource_type))
-	resource_node_id = str(assignment.get("resource_node_id", resource_node_id))
-	resource_available = bool(assignment.get("resource_available", false))
+	task_resource = str(assignment.get("resource_type", task_resource))
+	work_animation = str(work_animation)
 	workplace_active = bool(assignment.get("workplace_active", false))
+	resource_available = bool(assignment.get("resource_available", false))
+	resource_node_id = str(assignment.get("resource_node_id", ""))
 	harvest_yield = float(assignment.get("harvest_yield", harvest_yield))
 	workplace_position = assignment.get("workplace_position", workplace_position)
 	home_position = assignment.get("home_position", home_position)
-	resource_position = assignment.get("resource_position", workplace_position)
+	source_position = assignment.get("resource_position", workplace_position)
 	stockpile_position = assignment.get("stockpile_position", workplace_position)
 
 	if not routine_initialized:
 		work_state = "to_source" if work_mode == "gather" or work_mode == "builder" else "to_workplace"
 		routine_initialized = true
 
-	if not workplace_active:
+	if assigned_building != "construction_yard" and not workplace_active and work_state not in ["to_stockpile", "waiting_delivery"]:
 		work_state = "waiting_for_building"
 		target = home_position
 		is_working = false
-		activity = ""
-	elif work_state == "waiting_for_building":
+		work_animation = "idle"
+	elif work_state == "waiting_for_building" and workplace_active:
 		work_state = "to_source" if work_mode == "gather" or work_mode == "builder" else "to_workplace"
 
 	match work_state:
 		"waiting_for_building":
 			target = home_position
 			is_working = false
-			activity = ""
+			work_animation = "idle"
 		"to_source":
+			target = source_position
 			is_working = false
-			activity = ""
-			target = resource_position
-			if resource_type.is_empty():
-				work_state = "to_workplace"
-				target = workplace_position
-			elif position.distance_to(resource_position) < 4.0 and resource_available:
+			work_animation = "idle"
+			if position.distance_to(source_position) < 4.0 and resource_available:
 				work_state = "harvesting"
-				work_timer = 3.6 if resource_type == "food" else 4.4
+				work_timer = 3.6 if task_resource == "food" else 4.4
 				is_working = true
-				activity = assigned_activity
-				current_goal = "récolter " + resource_type
+				work_animation = _get_harvest_animation()
+				current_goal = "récolter " + task_resource
 		"harvesting":
-			target = resource_position
-			is_working = true
-			activity = assigned_activity
+			target = source_position
+			is_working = resource_available
+			work_animation = _get_harvest_animation() if resource_available else "idle"
 			work_timer -= delta
 			if work_timer <= 0.0:
 				harvest_pending = true
 				work_state = "waiting_harvest"
 				work_timer = 1.0
 				is_working = false
-				activity = ""
+				work_animation = "idle"
 		"waiting_harvest":
+			target = source_position
 			is_working = false
-			activity = ""
-			if carried_amount > 0.0:
-				work_state = "to_stockpile"
-				target = stockpile_position
-			else:
-				work_timer -= delta
-				if work_timer <= 0.0:
-					if resource_available:
-						harvest_pending = true
-					else:
-						work_state = "to_source"
-						target = resource_position
-					work_timer = 1.0
+			work_animation = "idle"
+			work_timer -= delta
+			if work_timer <= 0.0 and not harvest_pending and resource_available:
+				harvest_pending = true
+				work_timer = 1.0
 		"to_stockpile":
-			is_working = false
-			activity = ""
 			target = stockpile_position
+			is_working = false
+			work_animation = "carry"
 			if position.distance_to(stockpile_position) < 4.0:
 				delivery_pending = true
 				work_state = "waiting_delivery"
@@ -158,7 +146,7 @@ func advance(delta: float, bounds: Rect2, assignment: Dictionary) -> void:
 		"waiting_delivery":
 			target = stockpile_position
 			is_working = false
-			activity = ""
+			work_animation = "idle"
 			if carried_amount <= 0.0 and not delivery_pending:
 				if work_mode == "builder":
 					work_state = "to_workplace"
@@ -166,33 +154,37 @@ func advance(delta: float, bounds: Rect2, assignment: Dictionary) -> void:
 				else:
 					work_state = "going_home"
 					target = home_position
-					_remember("J'ai livré mes ressources au village.")
+					_remember("J'ai livré mes ressources au dépôt.")
 		"to_workplace":
-			is_working = false
-			activity = ""
 			target = workplace_position
+			is_working = false
+			work_animation = "idle"
 			if position.distance_to(workplace_position) < 4.0 and workplace_active:
 				work_state = "working"
-				work_timer = 4.0 if work_mode == "builder" else 8.0
+				work_timer = 8.0
 				is_working = true
-				activity = assigned_activity
+				work_animation = _get_building_animation()
 				current_goal = "travailler comme " + job
 		"working":
 			target = workplace_position
 			is_working = workplace_active
-			activity = assigned_activity if is_working else ""
+			work_animation = _get_building_animation() if is_working else "idle"
 			work_timer -= delta
 			if work_timer <= 0.0:
-				work_state = "going_home"
-				target = home_position
+				if work_mode == "builder":
+					work_state = "to_source"
+					target = source_position
+				else:
+					work_state = "going_home"
+					target = home_position
 				is_working = false
-				activity = ""
+				work_animation = "idle"
 				current_goal = "rentrer chez soi"
 				_remember("Ma tâche est terminée, je rentre me reposer.")
 		"going_home":
 			target = home_position
 			is_working = false
-			activity = ""
+			work_animation = "idle"
 			if position.distance_to(home_position) < 4.0:
 				work_state = "resting"
 				rest_timer = 4.0 if work_mode == "builder" else 5.0
@@ -200,12 +192,12 @@ func advance(delta: float, bounds: Rect2, assignment: Dictionary) -> void:
 		"resting":
 			target = home_position
 			is_working = false
-			activity = ""
+			work_animation = "idle"
 			rest_timer -= delta
 			if rest_timer <= 0.0:
 				if work_mode == "gather" or work_mode == "builder":
 					work_state = "to_source"
-					target = resource_position
+					target = source_position
 				else:
 					work_state = "to_workplace"
 					target = workplace_position
@@ -224,6 +216,38 @@ func advance(delta: float, bounds: Rect2, assignment: Dictionary) -> void:
 		var low := bounds.position + Vector2(3.0, 3.0)
 		var high := bounds.end - Vector2(3.0, 3.0)
 		position = Vector2(clampf(next_position.x, low.x, high.x), clampf(next_position.y, low.y, high.y))
+
+
+func _get_harvest_animation() -> String:
+	match task_resource:
+		"food":
+			return "farm"
+		"wood":
+			return "chop"
+		"stone", "materials":
+			return "mine"
+	return "idle"
+
+
+func _get_building_animation() -> String:
+	match assigned_building:
+		"forge":
+			return "forge"
+		"workshop":
+			return "craft"
+		"market":
+			return "trade"
+		"farm":
+			return "farm"
+		"lumber_camp":
+			return "chop"
+		"quarry":
+			return "mine"
+		"construction_yard":
+			return "build"
+		"watch_post":
+			return "craft"
+	return "idle"
 
 
 func _remember(entry: String) -> void:
