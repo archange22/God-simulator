@@ -739,8 +739,13 @@ func _draw_villager(villager) -> void:
 	draw_rect(Rect2(point + Vector2(-3.0, -8.0), Vector2(6.0, 6.0)), villager.skin_color)
 	draw_rect(Rect2(point + Vector2(-4.0, -10.0), Vector2(8.0, 3.0)), outline)
 	draw_rect(Rect2(point + Vector2(-3.0, -9.0), Vector2(6.0, 2.0)), villager.hair_color)
-	draw_rect(Rect2(point + Vector2(-2.0, -5.0), Vector2(1.0, 1.0)), outline)
-	draw_rect(Rect2(point + Vector2(2.0, -5.0), Vector2(1.0, 1.0)), outline)
+	if villager.facing_direction == Vector2.DOWN:
+		draw_rect(Rect2(point + Vector2(-2.0, -5.0), Vector2(1.0, 1.0)), outline)
+		draw_rect(Rect2(point + Vector2(2.0, -5.0), Vector2(1.0, 1.0)), outline)
+	elif villager.facing_direction == Vector2.LEFT:
+		draw_rect(Rect2(point + Vector2(-2.0, -5.0), Vector2(1.0, 1.0)), outline)
+	elif villager.facing_direction == Vector2.RIGHT:
+		draw_rect(Rect2(point + Vector2(2.0, -5.0), Vector2(1.0, 1.0)), outline)
 	draw_rect(Rect2(point + Vector2(-2.0, 2.0), Vector2(4.0, 2.0)), villager.clothing_color.lightened(0.28))
 	if villager.race == "Elfe":
 		draw_colored_polygon(PackedVector2Array([point + Vector2(-3.0, -7.0), point + Vector2(-9.0, -10.0), point + Vector2(-5.0, -3.0)]), villager.skin_color)
