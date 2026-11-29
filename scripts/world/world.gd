@@ -26,7 +26,9 @@ var ambience_player: AudioStreamPlayer
 func _ready() -> void:
 	_build_island_outline()
 	_build_decoration()
-	_setup_ambience()
+	# Headless CI has no real audio output; avoid playback being cut off at shutdown.
+	if DisplayServer.get_name() != "headless":
+		_setup_ambience()
 	queue_redraw()
 
 
