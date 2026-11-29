@@ -7,7 +7,7 @@ const WORLD_SIZE := Vector2(4800.0, 3000.0)
 const WORLD_CENTER := Vector2(2400.0, 1500.0)
 const START_CAMERA := Vector2(1200.0, 750.0)
 const DETAIL_SEED := 29112026
-const REDRAW_INTERVAL := 0.10
+const REDRAW_INTERVAL := 0.05
 const AMBIENCE_SAMPLE_RATE := 22050
 const AMBIENCE_DURATION := 6.0
 const VillagerAgent = preload("res://scripts/characters/villager.gd")
@@ -32,6 +32,7 @@ var bird_origins: Array[Vector2] = []
 
 var water_time := 0.0
 var redraw_accumulator := 0.0
+var simulation_accumulator := 0.0
 var hud_accumulator := 0.0
 var ambience_player: AudioStreamPlayer
 var map_camera: Camera2D
@@ -70,9 +71,15 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	for villager in villagers:
-		villager.advance(delta, _get_villager_bounds(villager))
-	society.advance_society(villagers, delta, settlements)
+	# The simulation runs at a fixed, lighter cadence instead of recalculating
+	# every inhabitant's decisions on every rendered frame.
+	simulation_accumulator += delta
+	if simulation_accumulator >= 0.10:
+		var simulation_step := minf(simulation_accumulator, 0.25)
+		simulation_accumulator = 0.0
+		for villager in villagers:
+			villager.advance(simulation_step, _get_villager_bounds(villager))
+		society.advance_society(villagers, simulation_step, settlements)
 
 	redraw_accumulator += delta
 	if redraw_accumulator >= REDRAW_INTERVAL:
@@ -432,6 +439,17 @@ func _closed_line(points: PackedVector2Array, color: Color, width: float) -> voi
 	draw_polyline(closed, color, width, false)
 
 
+func _visible_world_rect(margin: float = 120.0) -> Rect2:
+	if map_camera == null:
+		return Rect2(Vector2.ZERO, WORLD_SIZE)
+	var view_size := get_viewport_rect().size / map_camera.zoom.x
+	return Rect2(map_camera.get_screen_center_position() - view_size * 0.5 - Vector2.ONE * margin, view_size + Vector2.ONE * margin * 2.0)
+
+
+func _is_visible_world_point(point: Vector2, margin: float = 80.0) -> bool:
+	return _visible_world_rect(margin).has_point(point)
+
+
 func _draw() -> void:
 	_draw_ocean()
 	_draw_continent()
@@ -452,8 +470,11 @@ func _draw_ocean() -> void:
 	draw_rect(Rect2(Vector2(0, 0), Vector2(WORLD_SIZE.x, 170)), Color("#236a83"))
 	draw_rect(Rect2(Vector2(0, 2820), Vector2(WORLD_SIZE.x, 180)), Color("#174b68"))
 
+	var visible := _visible_world_rect(40.0)
 	for i in range(ocean_waves.size()):
 		var base: Vector2 = ocean_waves[i]
+		if not visible.has_point(base):
+			continue
 		var drift := fposmod(base.x + water_time * (7.0 + float(i % 5) * 1.7), WORLD_SIZE.x)
 		var wave_color := Color("#438da0") if i % 4 == 0 else Color("#2d788e")
 		draw_rect(Rect2(Vector2(drift, base.y), Vector2(24.0, 3.0)), wave_color)
@@ -581,40 +602,63 @@ func _draw_mountains() -> void:
 
 
 func _draw_grass_details() -> void:
+	var visible := _visible_world_rect()
 	for i in range(grass_details.size()):
 		var point: Vector2 = grass_details[i]
-		var color := Color("#9dbb69") if i % 5 == 0 else Color("#477d45")
-		draw_rect(Rect2(point, Vector2(4.0, 4.0)), color)
+		if not visible.has_point(point):
+			continue
+		var color := Color("#a8c875") if i % 5 == 0 else Color("#477d45")
+		draw_rect(Rect2(point, Vector2(3.0, 2.0)), color)
+		draw_rect(Rect2(point + Vector2(2.0, -2.0), Vector2(2.0, 4.0)), color.lightened(0.10))
 		if i % 17 == 0:
-			draw_rect(Rect2(point + Vector2(4.0, -3.0), Vector2(3.0, 3.0)), Color("#d7c36c"))
+			draw_rect(Rect2(point + Vector2(4.0, -3.0), Vector2(3.0, 3.0)), Color("#e1ce78"))
 
 
 func _draw_trees() -> void:
+	var visible := _visible_world_rect(45.0)
 	for i in range(forest_trees.size()):
 		var point: Vector2 = forest_trees[i]
-		var sway := sin(water_time * (1.0 + float(i % 4) * 0.08) + float(i) * 1.7) * 1.6
+		if not visible.has_point(point):
+			continue
+		var sway := sin(water_time * (1.0 + float(i % 4) * 0.08) + float(i) * 1.7) * 1.0
 		_draw_tree(point, i % 3, sway)
 
 
 func _draw_tree(position: Vector2, variant: int, sway: float) -> void:
-	_draw_ellipse(position + Vector2(8, 23), Vector2(13, 5), Color("#35583c"))
-	draw_rect(Rect2(position + Vector2(5, 12), Vector2(7, 13)), Color("#765033"))
+	# Layered, deliberately grid-aligned foliage gives the trees a classic
+	# colorful top-down RPG pixel-art silhouette.
+	_draw_ellipse(position + Vector2(9, 24), Vector2(15, 5), Color("#294d38"))
+	draw_rect(Rect2(position + Vector2(7, 13), Vector2(7, 13)), Color("#68452f"))
+	draw_rect(Rect2(position + Vector2(8, 15), Vector2(5, 9)), Color("#91613b"))
 	var canopy := Color("#286344")
+	var mid := Color("#34784a")
+	var light := Color("#78ad58")
 	if variant == 1:
-		canopy = Color("#34734a")
+		canopy = Color("#356d42")
+		mid = Color("#4a8b4e")
+		light = Color("#9abd62")
 	elif variant == 2:
-		canopy = Color("#3d8050")
-	draw_rect(Rect2(position + Vector2(sway * 0.4, 6), Vector2(22, 15)), canopy)
-	draw_rect(Rect2(position + Vector2(4.0 + sway, 0), Vector2(15, 19)), canopy)
-	draw_rect(Rect2(position + Vector2(5.0 + sway * 1.1, 4), Vector2(7, 6)), Color("#83b968"))
-	draw_rect(Rect2(position + Vector2(15.0 + sway * 0.8, 11), Vector2(5, 5)), Color("#24583c"))
+		canopy = Color("#285d50")
+		mid = Color("#347e68")
+		light = Color("#78b58a")
+	draw_rect(Rect2(position + Vector2(1.0 + sway, 8), Vector2(23, 14)), canopy)
+	draw_rect(Rect2(position + Vector2(4.0 + sway, 2), Vector2(17, 17)), mid)
+	draw_rect(Rect2(position + Vector2(7.0 + sway, -2), Vector2(10, 9)), mid.lightened(0.05))
+	draw_rect(Rect2(position + Vector2(5.0 + sway, 5), Vector2(6, 6)), light)
+	draw_rect(Rect2(position + Vector2(14.0 + sway, 10), Vector2(6, 5)), canopy.darkened(0.12))
+	draw_rect(Rect2(position + Vector2(2.0 + sway, 17), Vector2(7, 4)), canopy.darkened(0.08))
+	draw_rect(Rect2(position + Vector2(12.0 + sway, 3), Vector2(5, 3)), light.lightened(0.08))
 
 
 func _draw_desert_details() -> void:
+	var visible := _visible_world_rect()
 	for i in range(desert_rocks.size()):
 		var point: Vector2 = desert_rocks[i]
-		draw_rect(Rect2(point + Vector2(2, 4), Vector2(12, 6)), Color("#92784d"))
-		draw_rect(Rect2(point, Vector2(10, 6)), Color("#d4bd82"))
+		if not visible.has_point(point):
+			continue
+		draw_rect(Rect2(point + Vector2(2, 5), Vector2(13, 6)), Color("#92784d"))
+		draw_rect(Rect2(point + Vector2(2, 2), Vector2(10, 5)), Color("#d4bd82"))
+		draw_rect(Rect2(point + Vector2(4, 2), Vector2(5, 2)), Color("#ead6a0"))
 		if i % 4 == 0:
 			draw_line(point + Vector2(18, 0), point + Vector2(35, 5), Color("#dfc68c"), 2.0)
 
@@ -627,8 +671,11 @@ func _draw_desert_details() -> void:
 				draw_rect(Rect2(point + Vector2(-3, 3), Vector2(10, 3)), Color("#7e8950"))
 
 func _draw_settlements() -> void:
+	var visible := _visible_world_rect(100.0)
 	for settlement in settlements:
 		var center: Vector2 = settlement["center"]
+		if not visible.has_point(center):
+			continue
 		var house_color: Color = settlement["color"]
 		var count := int(settlement["houses"])
 		_draw_ellipse(center + Vector2(0, 23), Vector2(38, 13), Color("#3b6244"))
@@ -637,14 +684,19 @@ func _draw_settlements() -> void:
 			var offset := Vector2(cos(angle) * 24.0, sin(angle) * 18.0)
 			var house_position := center + offset
 			_draw_ellipse(house_position + Vector2(8.0, 13.0), Vector2(11.0, 4.0), Color("#34583b"))
-			draw_rect(Rect2(house_position, Vector2(16.0, 11.0)), Color("#e0c99b"))
+			draw_rect(Rect2(house_position + Vector2(1.0, 2.0), Vector2(16.0, 12.0)), Color("#b59a70"))
+			draw_rect(Rect2(house_position, Vector2(16.0, 11.0)), Color("#ead8b5"))
 			draw_rect(Rect2(house_position + Vector2(2.0, 3.0), Vector2(12.0, 8.0)), house_color.lightened(0.12))
 			var roof := PackedVector2Array([
-				house_position + Vector2(-2.0, 2.0),
-				house_position + Vector2(8.0, -7.0),
-				house_position + Vector2(18.0, 2.0)
+				house_position + Vector2(-3.0, 3.0),
+				house_position + Vector2(8.0, -8.0),
+				house_position + Vector2(19.0, 3.0)
 			])
-			draw_colored_polygon(roof, house_color.darkened(0.22))
+			draw_colored_polygon(roof, house_color.darkened(0.28))
+			draw_line(house_position + Vector2(-2.0, 3.0), house_position + Vector2(8.0, -8.0), house_color.lightened(0.20), 2.0)
+			draw_line(house_position + Vector2(8.0, -8.0), house_position + Vector2(18.0, 3.0), house_color.darkened(0.40), 2.0)
+			draw_rect(Rect2(house_position + Vector2(3.0, 5.0), Vector2(3.0, 3.0)), Color("#83b5c0"))
+			draw_rect(Rect2(house_position + Vector2(11.0, 5.0), Vector2(3.0, 3.0)), Color("#83b5c0"))
 			draw_rect(Rect2(house_position + Vector2(7.0, 7.0), Vector2(3.0, 4.0)), Color("#654632"))
 
 		draw_rect(Rect2(center + Vector2(-4.0, -48.0), Vector2(8.0, 8.0)), house_color)
@@ -658,21 +710,35 @@ func _draw_villagers() -> void:
 
 func _draw_villager(villager) -> void:
 	var point: Vector2 = villager.position
-	_draw_ellipse(point + Vector2(1.0, 7.0), Vector2(5.0, 2.0), Color("#294b39"))
-	draw_rect(Rect2(point + Vector2(-3.0, -2.0), Vector2(7.0, 8.0)), villager.clothing_color)
-	draw_rect(Rect2(point + Vector2(-3.0, -8.0), Vector2(7.0, 6.0)), villager.skin_color)
-	draw_rect(Rect2(point + Vector2(-4.0, -9.0), Vector2(8.0, 3.0)), villager.hair_color)
-	draw_rect(Rect2(point + Vector2(-2.0, 9.0), Vector2(2.0, 3.0)), Color("#493b32"))
-	draw_rect(Rect2(point + Vector2(2.0, 9.0), Vector2(2.0, 3.0)), Color("#493b32"))
+	var step := sin(water_time * 9.0 + float(villager.identifier) * 1.8)
+	var leg_shift := 1.0 if step > 0.0 else -1.0
+	var outline := Color("#493b36")
+	# Small outlined sprites with a readable head/body silhouette and a two-step walk.
+	_draw_ellipse(point + Vector2(0.0, 12.0), Vector2(6.0, 2.5), Color("#294b39"))
+	draw_rect(Rect2(point + Vector2(-4.0, 7.0 + leg_shift), Vector2(3.0, 5.0)), outline)
+	draw_rect(Rect2(point + Vector2(1.0, 7.0 - leg_shift), Vector2(3.0, 5.0)), outline)
+	draw_rect(Rect2(point + Vector2(-3.0, 7.0 + leg_shift), Vector2(2.0, 3.0)), Color("#a17b53"))
+	draw_rect(Rect2(point + Vector2(2.0, 7.0 - leg_shift), Vector2(2.0, 3.0)), Color("#a17b53"))
+	draw_rect(Rect2(point + Vector2(-5.0, -1.0), Vector2(10.0, 9.0)), outline)
+	draw_rect(Rect2(point + Vector2(-4.0, 0.0), Vector2(8.0, 7.0)), villager.clothing_color)
+	draw_rect(Rect2(point + Vector2(-5.0, 1.0), Vector2(2.0, 5.0)), villager.skin_color)
+	draw_rect(Rect2(point + Vector2(3.0, 1.0), Vector2(2.0, 5.0)), villager.skin_color)
+	draw_rect(Rect2(point + Vector2(-4.0, -9.0), Vector2(8.0, 8.0)), outline)
+	draw_rect(Rect2(point + Vector2(-3.0, -8.0), Vector2(6.0, 6.0)), villager.skin_color)
+	draw_rect(Rect2(point + Vector2(-4.0, -10.0), Vector2(8.0, 3.0)), outline)
+	draw_rect(Rect2(point + Vector2(-3.0, -9.0), Vector2(6.0, 2.0)), villager.hair_color)
+	draw_rect(Rect2(point + Vector2(-2.0, -5.0), Vector2(1.0, 1.0)), outline)
+	draw_rect(Rect2(point + Vector2(2.0, -5.0), Vector2(1.0, 1.0)), outline)
+	draw_rect(Rect2(point + Vector2(-2.0, 2.0), Vector2(4.0, 2.0)), villager.clothing_color.lightened(0.28))
 	if villager.race == "Elfe":
-		draw_line(point + Vector2(-3.0, -6.0), point + Vector2(-7.0, -8.0), villager.skin_color, 2.0)
-		draw_line(point + Vector2(3.0, -6.0), point + Vector2(7.0, -8.0), villager.skin_color, 2.0)
+		draw_colored_polygon(PackedVector2Array([point + Vector2(-3.0, -7.0), point + Vector2(-9.0, -10.0), point + Vector2(-5.0, -3.0)]), villager.skin_color)
+		draw_colored_polygon(PackedVector2Array([point + Vector2(3.0, -7.0), point + Vector2(9.0, -10.0), point + Vector2(5.0, -3.0)]), villager.skin_color)
 	elif villager.race == "Orc":
-		draw_rect(Rect2(point + Vector2(-3.0, -3.0), Vector2(2.0, 2.0)), Color("#f2e8ce"))
-		draw_rect(Rect2(point + Vector2(3.0, -3.0), Vector2(2.0, 2.0)), Color("#f2e8ce"))
+		draw_rect(Rect2(point + Vector2(-3.0, -2.0), Vector2(2.0, 2.0)), Color("#f2e8ce"))
+		draw_rect(Rect2(point + Vector2(2.0, -2.0), Vector2(2.0, 2.0)), Color("#f2e8ce"))
 	elif villager.race == "Gobelin":
-		draw_rect(Rect2(point + Vector2(-5.0, -8.0), Vector2(3.0, 2.0)), villager.skin_color)
-		draw_rect(Rect2(point + Vector2(4.0, -8.0), Vector2(3.0, 2.0)), villager.skin_color)
+		draw_colored_polygon(PackedVector2Array([point + Vector2(-3.0, -7.0), point + Vector2(-10.0, -11.0), point + Vector2(-6.0, -2.0)]), villager.skin_color)
+		draw_colored_polygon(PackedVector2Array([point + Vector2(3.0, -7.0), point + Vector2(10.0, -11.0), point + Vector2(6.0, -2.0)]), villager.skin_color)
 
 
 func _draw_coast_foam() -> void:
@@ -689,8 +755,11 @@ func _draw_coast_foam() -> void:
 
 
 func _draw_birds() -> void:
+	var visible := _visible_world_rect(60.0)
 	for i in range(bird_origins.size()):
 		var base: Vector2 = bird_origins[i]
+		if not visible.has_point(base):
+			continue
 		var x := fposmod(base.x + water_time * (12.0 + float(i) * 2.0), WORLD_SIZE.x)
 		var y := base.y + sin(water_time * 1.1 + float(i) * 2.0) * 8.0
 		var flap := sin(water_time * 6.0 + float(i) * 1.6) * 3.0
