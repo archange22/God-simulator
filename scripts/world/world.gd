@@ -35,7 +35,9 @@ var map_camera: Camera2D
 var hud: Control
 var dragging_mouse := false
 var dragging_touch := false
+var active_touches: Dictionary = {}
 var last_touch_position := Vector2.ZERO
+var previous_pinch_distance := 0.0
 
 var villagers: Array = []
 var settlements: Array[Dictionary] = []
@@ -139,17 +141,49 @@ func _unhandled_input(event: InputEvent) -> void:
 		_clamp_camera()
 	elif event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
-		dragging_touch = touch.pressed
-		last_touch_position = touch.position
-	elif event is InputEventScreenDrag and dragging_touch:
+		if touch.pressed:
+			active_touches[touch.index] = touch.position
+			if active_touches.size() == 1:
+				dragging_touch = true
+				last_touch_position = touch.position
+			elif active_touches.size() == 2:
+				dragging_touch = false
+				previous_pinch_distance = _get_pinch_distance()
+		else:
+			active_touches.erase(touch.index)
+			previous_pinch_distance = 0.0
+			if active_touches.size() == 1:
+				last_touch_position = active_touches.values()[0]
+				dragging_touch = true
+			else:
+				dragging_touch = false
+	elif event is InputEventScreenDrag:
 		var touch_drag := event as InputEventScreenDrag
-		var movement := touch_drag.position - last_touch_position
-		last_touch_position = touch_drag.position
-		map_camera.position -= movement / map_camera.zoom.x
-		_clamp_camera()
+		if active_touches.has(touch_drag.index):
+			active_touches[touch_drag.index] = touch_drag.position
+		if active_touches.size() >= 2:
+			dragging_touch = false
+			var pinch_distance := _get_pinch_distance()
+			if previous_pinch_distance > 0.0 and pinch_distance > 0.0:
+				_zoom_camera(pinch_distance / previous_pinch_distance)
+			previous_pinch_distance = pinch_distance
+		elif dragging_touch:
+			var movement := touch_drag.position - last_touch_position
+			last_touch_position = touch_drag.position
+			map_camera.position -= movement / map_camera.zoom.x
+			_clamp_camera()
 	elif event is InputEventMagnifyGesture:
 		var magnify := event as InputEventMagnifyGesture
 		_zoom_camera(magnify.factor)
+
+
+func _get_pinch_distance() -> float:
+	if active_touches.size() < 2:
+		return 0.0
+	var touch_positions: Array = active_touches.values()
+	var first_position: Vector2 = touch_positions[0]
+	var second_position: Vector2 = touch_positions[1]
+	return first_position.distance_to(second_position)
 
 
 func _zoom_camera(factor: float) -> void:
