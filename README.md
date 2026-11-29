@@ -133,3 +133,16 @@ Villagers display animated actions while working: chopping wood, cultivating foo
 Population and development are tracked per settlement. Sustained food reserves and deliveries increase development; population, completed buildings and development determine the settlement tier. Each house supports up to two residents. When food reserves and growth conditions are sufficient, a new resident is generated, assigned a profession and added to the simulation. Villages construct additional houses as their population and prosperity require, up to the current prototype limits.
 
 All of these systems are initial gameplay implementations. GDScript integration has been statically checked, but runtime parsing, actual behavior and Android performance still need validation in Godot 4.7.
+
+
+## Resource logistics, work roles and settlement growth
+
+Villagers are assigned to a workplace according to their profession. Cultivators and gatherers use farms, woodcutters use lumber camps, stoneworkers use quarries, smiths use forges, craftspeople use workshops, merchants use markets, scouts use watch posts, and builders use construction yards. A worker waits at home until their assigned workplace is available; the construction yard is the initial exception so builders can help establish the settlement.
+
+The world creates visible local resource sites for wood, stone and food near each founding village. A worker travels to the appropriate site, performs a gathering action, removes the harvested amount from the site's stock, carries a visible cargo marker back to the village stockpile, and deposits the cargo on arrival. Resource sites slowly regenerate. Stone deliveries are converted into the village's stored construction materials.
+
+Work visuals include chopping, cultivating, mining, forging, crafting/trading and building gestures. The work cycle also includes travel, a work shift, returning home and a short rest. These are lightweight procedural overlays on the existing character sprites, not a full set of hand-authored animation frames.
+
+Settlement development tracks population, housing, available food, delivered resources, buildings and a development score. Villages can progress through settlement levels; when the growth threshold is reached and food and housing capacity are sufficient, a new resident is created and assigned a profession. Building plans and initial job orders are arranged so the founding workers can activate their first relevant facilities.
+
+This is a first logistics milestone, not a complete simulation: resource sites are simplified local nodes near villages rather than a full forestry/mining/farming system distributed over the continent; pathfinding is direct and local; construction is still completed on the society timer rather than through a staged construction-progress animation; there is no inter-village transport yet. Godot 4.7 parsing, gameplay behavior and Android performance still require a real runtime test.
