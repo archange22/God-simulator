@@ -11,6 +11,7 @@ const WATER_REDRAW_INTERVAL := 0.05
 const AMBIENCE_SAMPLE_RATE := 22050
 const AMBIENCE_DURATION := 6.0
 const VillagerAgent = preload("res://scripts/characters/villager.gd")
+const SocietySystem = preload("res://scripts/society/society_system.gd")
 
 var island_outline := PackedVector2Array()
 var beach_details: Array[Vector2] = []
@@ -23,12 +24,18 @@ var water_time := 0.0
 var redraw_accumulator := 0.0
 var ambience_player: AudioStreamPlayer
 var villagers: Array = []
+var settlements: Array[Dictionary] = []
+var founding_chronicle: Array[Dictionary] = []
+var society = SocietySystem.new()
 
 
 func _ready() -> void:
 	_build_island_outline()
 	_build_decoration()
 	_build_villagers()
+	society.assign_society(villagers)
+	settlements = society.create_settlements()
+	founding_chronicle = society.get_chronicle()
 	# Headless CI has no real audio output; avoid playback being cut off at shutdown.
 	if DisplayServer.get_name() != "headless":
 		_setup_ambience()
@@ -149,6 +156,7 @@ func _draw() -> void:
 	_draw_birds()
 	_draw_butterflies()
 	_draw_falling_leaves()
+	_draw_settlements()
 	_draw_villagers()
 
 
@@ -335,6 +343,26 @@ func _draw_falling_leaves() -> void:
 		var x := base.x + sin(water_time * 2.2 + float(i)) * 8.0
 		var y := base.y + fall
 		draw_rect(Rect2(Vector2(x, y), Vector2(3.0, 2.0)), Color("#b6a34f"))
+
+
+func _draw_settlements() -> void:
+	for settlement in settlements:
+		var center: Vector2 = settlement["center"]
+		var house_color: Color = settlement["color"]
+		var count := int(settlement["houses"])
+		for house_index in range(count):
+			var offset := Vector2(-10.0, 0.0) if house_index == 0 else Vector2(12.0, 7.0)
+			var house_position := center + offset
+			_draw_ellipse(house_position + Vector2(7.0, 13.0), Vector2(10.0, 3.0), Color("#34583b"))
+			draw_rect(Rect2(house_position, Vector2(14.0, 10.0)), Color("#e0c99b"))
+			draw_rect(Rect2(house_position + Vector2(2.0, 3.0), Vector2(10.0, 7.0)), house_color.lightened(0.12))
+			var roof := PackedVector2Array([
+				house_position + Vector2(-2.0, 2.0),
+				house_position + Vector2(7.0, -6.0),
+				house_position + Vector2(16.0, 2.0)
+			])
+			draw_colored_polygon(roof, house_color.darkened(0.22))
+			draw_rect(Rect2(house_position + Vector2(6.0, 6.0), Vector2(3.0, 4.0)), Color("#654632"))
 
 
 func _draw_villagers() -> void:
