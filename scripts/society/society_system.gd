@@ -124,4 +124,7 @@ func advance_society(villagers: Array, delta: float) -> void:
 
 
 func get_chronicle() -> Array[Dictionary]:
-	return FOUNDING_CHRONICLE.duplicate(true)
+	var entries: Array[Dictionary] = []
+	for entry in FOUNDING_CHRONICLE:
+		entries.append(entry.duplicate(true))
+	return entries
