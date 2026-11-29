@@ -22,7 +22,7 @@ const RACE_CULTURES := {
 		"village_name": "Feuillelune",
 		"values": "harmonie avec la forêt, savoir et patience",
 		"house_color": Color("#668b63"),
-		"jobs": ["herboriste", "éclaireur", "artisan du bois", "bâtisseur sylvestre"]
+		"jobs": ["éclaireur", "artisan du bois", "herboriste", "bâtisseur sylvestre"]
 	},
 	"Orc": {
 		"people_name": "Clan de la Pierre-Rouge",
@@ -43,8 +43,8 @@ const RACE_CULTURES := {
 const BUILDING_PLANS := {
 	"Humain": ["farm", "construction_yard", "lumber_camp", "quarry", "workshop", "market", "warehouse"],
 	"Elfe": ["farm", "construction_yard", "lumber_camp", "quarry", "watch_post", "workshop", "warehouse"],
-	"Orc": ["forge", "construction_yard", "farm", "quarry", "lumber_camp", "watch_post", "warehouse", "market"],
-	"Gobelin": ["workshop", "construction_yard", "farm", "lumber_camp", "quarry", "market", "warehouse"]
+	"Orc": ["quarry", "construction_yard", "forge", "farm", "lumber_camp", "watch_post", "warehouse", "market"],
+	"Gobelin": ["construction_yard", "workshop", "farm", "lumber_camp", "quarry", "market", "warehouse"]
 }
 const BUILDING_COSTS := {
 	"farm": {"wood": 4.0, "materials": 2.0},
@@ -274,7 +274,8 @@ func advance_society(villagers: Array, delta: float, settlements: Array[Dictiona
 	if development_timer >= 10.0:
 		development_timer = 0.0
 		return _advance_settlement_development(villagers, settlements)
-	return []
+	var no_new_residents: Array[Dictionary] = []
+	return no_new_residents
 
 
 func _advance_relationships(villagers: Array) -> void:
