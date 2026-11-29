@@ -22,6 +22,11 @@ var memories: Array[String] = []
 var culture_name: String = ""
 var cultural_values: String = ""
 var settlement_name: String = ""
+var family_id: String = ""
+var family_name: String = ""
+var parents: Array[int] = []
+var children: Array[int] = []
+var life_stage: String = "Adulte"
 var job: String = "sans métier"
 var house_color: Color = Color("#9b8055")
 var relationships: Dictionary = {}
@@ -64,6 +69,11 @@ func setup(data: Dictionary) -> void:
 	sociability = float(data["sociability"])
 	courage = float(data["courage"])
 	rng.seed = 7301 + identifier * 997
+	family_id = str(data.get("family_id", ""))
+	family_name = str(data.get("family_name", ""))
+	parents.assign(data.get("parents", []))
+	children.assign(data.get("children", []))
+	life_stage = str(data.get("life_stage", "Adulte"))
 	_remember("Je découvre ce continent.")
 
 
