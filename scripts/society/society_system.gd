@@ -199,7 +199,7 @@ func _choose_builder_resource(stock: Dictionary, population: int) -> String:
 	return "stone"
 
 
-func resolve_villager_logistics(villager, resource_nodes: Array[Dictionary]) -> void:
+func resolve_villager_logistics(villager, resource_nodes: Array[Dictionary], settlements: Array[Dictionary]) -> void:
 	if villager.harvest_pending:
 		var selected_index := -1
 		for node_index in range(resource_nodes.size()):
@@ -234,10 +234,18 @@ func resolve_villager_logistics(villager, resource_nodes: Array[Dictionary]) -> 
 		if settlement_economies[villager.settlement_name].has(resource):
 			var stock: Dictionary = settlement_economies[villager.settlement_name]
 			var delivered := float(villager.carried_amount)
-			stock[resource] = float(stock[resource]) + delivered
-			var storage_limit := 100.0
-			stock[resource] = minf(float(stock[resource]), storage_limit)
+			var village: Dictionary = {}
+			for settlement_value in settlements:
+				if str(settlement_value.get("name", "")) == villager.settlement_name:
+					village = settlement_value
+					break
+			var storage_limit := 50.0
+			if not village.is_empty() and village.get("buildings", []).has("warehouse"):
+				storage_limit = 100.0
+			stock[resource] = minf(storage_limit, float(stock[resource]) + delivered)
 			settlement_economies[villager.settlement_name] = stock
+			if not village.is_empty():
+				village["delivered_total"] = float(village.get("delivered_total", 0.0)) + delivered
 			var settlement_name := villager.settlement_name
 			villager._remember("J'ai livré " + resource + " au dépôt.")
 			_register_construction(settlement_name + " reçoit " + str(snappedf(delivered, 0.1)) + " de " + resource + ".")
