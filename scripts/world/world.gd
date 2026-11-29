@@ -58,8 +58,11 @@ var ambience_player: AudioStreamPlayer
 var map_camera: Camera2D
 var hud: Control
 var dragging_mouse := false
+var mouse_press_position := Vector2.ZERO
+var mouse_dragged := false
 var dragging_touch := false
 var active_touches: Dictionary = {}
+var touch_start_positions: Dictionary = {}
 var last_touch_position := Vector2.ZERO
 var previous_pinch_distance := 0.0
 
@@ -158,6 +161,7 @@ func _setup_hud() -> void:
 	hud.connect("center_requested", Callable(self, "_focus_next_settlement"))
 	hud.connect("status_visibility_toggled", Callable(self, "_set_status_visibility"))
 	hud.connect("system_menu_toggled", Callable(self, "_on_system_menu_toggled"))
+	hud.connect("settlement_selected", Callable(self, "_on_population_settlement_selected"))
 	hud.call("set_simulation_state", simulation_paused, simulation_speed)
 	if not settlements.is_empty():
 		hud.call("set_selected_settlement", str(settlements[0].get("name", "Village")))
@@ -169,6 +173,7 @@ func _update_hud() -> void:
 		return
 	hud.call("set_resource_values", society.get_total_resources())
 	hud.call("set_population_summary", _get_population_summary())
+	hud.call("set_population_data", society.get_demographic_data(villagers, settlements))
 
 
 func _get_population_summary() -> String:
@@ -353,19 +358,29 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mouse_button := event as InputEventMouseButton
 		if mouse_button.button_index == MOUSE_BUTTON_LEFT:
-			dragging_mouse = mouse_button.pressed
+			if mouse_button.pressed:
+				dragging_mouse = true
+				mouse_press_position = mouse_button.position
+				mouse_dragged = false
+			else:
+				dragging_mouse = false
+				if not mouse_dragged:
+					_select_settlement_at_screen(mouse_button.position)
 		elif mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom_camera(1.12)
 		elif mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom_camera(0.89)
 	elif event is InputEventMouseMotion and dragging_mouse:
 		var mouse_motion := event as InputEventMouseMotion
+		if mouse_motion.position.distance_to(mouse_press_position) > 7.0:
+			mouse_dragged = true
 		map_camera.position -= mouse_motion.relative / map_camera.zoom.x
 		_clamp_camera()
 	elif event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
 			active_touches[touch.index] = touch.position
+			touch_start_positions[touch.index] = touch.position
 			if active_touches.size() == 1:
 				dragging_touch = true
 				last_touch_position = touch.position
@@ -373,7 +388,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				dragging_touch = false
 				previous_pinch_distance = _get_pinch_distance()
 		else:
+			var touch_start: Vector2 = touch_start_positions.get(touch.index, touch.position)
+			if active_touches.size() == 1 and touch.position.distance_to(touch_start) < 12.0:
+				_select_settlement_at_screen(touch.position)
 			active_touches.erase(touch.index)
+			touch_start_positions.erase(touch.index)
 			previous_pinch_distance = 0.0
 			if active_touches.size() == 1:
 				last_touch_position = active_touches.values()[0]
@@ -449,6 +468,35 @@ func _focus_next_settlement() -> void:
 	_clamp_camera()
 	if hud != null:
 		hud.call("set_selected_settlement", str(selected.get("name", "Village")) )
+
+
+func _select_settlement_at_screen(screen_position: Vector2) -> void:
+	if system_menu_open or map_camera == null:
+		return
+	var world_position := get_viewport().get_canvas_transform().affine_inverse() * screen_position
+	for index in range(settlements.size()):
+		var settlement: Dictionary = settlements[index]
+		var center: Vector2 = settlement.get("center", Vector2.ZERO)
+		if world_position.distance_to(center) <= 105.0:
+			selected_settlement_index = index
+			map_camera.position = center
+			_clamp_camera()
+			var village_name := str(settlement.get("name", "Village"))
+			if hud != null:
+				hud.call("set_selected_settlement", village_name)
+				hud.call("show_population_panel")
+			return
+
+
+func _on_population_settlement_selected(settlement_name: String) -> void:
+	for index in range(settlements.size()):
+		if str(settlements[index].get("name", "")) == settlement_name:
+			selected_settlement_index = index
+			map_camera.position = settlements[index]["center"]
+			_clamp_camera()
+			if hud != null:
+				hud.call("set_selected_settlement", settlement_name)
+			return
 
 
 func _set_status_visibility(visible: bool) -> void:
