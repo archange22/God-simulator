@@ -22,6 +22,9 @@ Current scene features:
 - Profession-based resource production and periodic food consumption
 - Shared food stocks reduce residents' hunger; shortages increase it
 - On-screen summary of total food and wood across all four villages
+- Autonomous house construction when a village has a builder and enough wood and stone
+- Villages expand visually as new houses are completed
+- A short construction-event history records recent village growth
 - Friendships and rivalries that can change when inhabitants meet
 - A short founding chronicle for the island's first years
 - Patches of poor, dry soil with sparse dry grass and small cracks
