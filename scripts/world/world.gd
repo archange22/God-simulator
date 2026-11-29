@@ -46,6 +46,7 @@ var simulation_paused := false
 var simulation_speed := 1.0
 var selected_settlement_index := 0
 var status_visible := true
+var system_menu_open := false
 
 var water_time := 0.0
 var redraw_accumulator := 0.0
@@ -158,6 +159,8 @@ func _setup_hud() -> void:
 	hud.connect("status_visibility_toggled", Callable(self, "_set_status_visibility"))
 	hud.connect("system_menu_toggled", Callable(self, "_on_system_menu_toggled"))
 	hud.call("set_simulation_state", simulation_paused, simulation_speed)
+	if not settlements.is_empty():
+		hud.call("set_selected_settlement", str(settlements[0].get("name", "Village")))
 	_update_hud()
 
 
@@ -398,7 +401,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_camera_keyboard(delta: float) -> void:
-	if map_camera == null:
+	if map_camera == null or system_menu_open:
 		return
 	var direction := Vector2.ZERO
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
@@ -455,6 +458,7 @@ func _set_status_visibility(visible: bool) -> void:
 
 
 func _on_system_menu_toggled(is_open: bool) -> void:
+	system_menu_open = is_open
 	if is_open:
 		dragging_mouse = false
 		dragging_touch = false
