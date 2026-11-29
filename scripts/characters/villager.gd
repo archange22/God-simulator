@@ -18,6 +18,13 @@ var tiredness: float = 0.0
 var decision_timer: float = 0.0
 var current_goal: String = "explore"
 var memories: Array[String] = []
+var culture_name: String = ""
+var cultural_values: String = ""
+var settlement_name: String = ""
+var job: String = "sans métier"
+var house_color: Color = Color("#9b8055")
+var relationships: Dictionary = {}
+var rivalries: Array[int] = []
 var rng := RandomNumberGenerator.new()
 
 
@@ -59,6 +66,9 @@ func _choose_goal(bounds: Rect2) -> void:
 	elif tiredness > 72.0:
 		current_goal = "se reposer"
 		_remember("Je cherche un endroit calme pour me reposer.")
+	elif not rivalries.is_empty() and rng.randf() < 0.12:
+		current_goal = "éviter une rivalité"
+		_remember("Je préfère garder mes distances avec quelqu'un avec qui je suis en désaccord.")
 	elif sociability > 0.62 and rng.randf() < 0.55:
 		current_goal = "rencontrer quelqu'un"
 		_remember("J'aimerais parler à quelqu'un.")
