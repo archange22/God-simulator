@@ -2,41 +2,34 @@
 
 Pixel-art 2D god simulation for Android and PC, built with Godot 4.
 
-## Current milestone — First region of a large continent
+## Current milestone — First continent and four peoples
 
-The first scene is a procedural pixel-art mainland drawn with Godot's built-in 2D drawing API. The landmass continues beyond the visible region: the starting area shows the western coast and the first settlements, while the camera can explore a much larger territory. No external art assets, audio files or network access are required.
+The main scene generates a large procedural continent. The logical viewport remains 960×540, while the world itself measures 2400×1500 and is explored through a movable, zoomable camera.
 
 Current scene features:
-- Landscape-first composition (960×540 logical viewport over a much larger world)
-- Mobile orientation explicitly set to landscape
-- Large continental landmass with an irregular western coastline and land continuing beyond the visible map
-- Rivers, lakes, mountain ranges, plains, dry regions and several forest zones
-- Wider procedural terrain with deterministic grass, trees, bushes, rocks and coastal water details
-- Camera exploration: drag to pan and pinch to zoom on Android; left-drag and mouse wheel on PC
-- Shallow-water reef, color variation and slowly moving surface highlights
-- Expanded island footprint with deterministic vegetation, rocks, bushes and sand details
-- Seven named first inhabitants: humans, elves, orcs and a goblin
-- Individual curiosity, sociability and courage traits, plus hunger, fatigue, current goals and a short memory log
-- Lightweight autonomous wandering and distinct race silhouettes
-- Four cultural identities with different values, village names, house palettes and job lists
-- Four first settlements with small race-themed houses
-- Individual professions and personal relationship scores
+- Large irregular mainland with several peninsulas and distinct coastlines
+- Four visual regions: western forests, central plains, northern mountains, southern marshes and eastern drylands
+- Lakes, a winding river, mountain peaks, forest clusters, grass details and scattered rocks
+- Several smaller islands offshore
+- Camera exploration by dragging on touchscreens or with the mouse
+- Zoom by mouse wheel and supported magnify gestures
+- Camera bounds that keep the player inside the world
+- Fixed resource HUD that remains on screen while the map moves
+- Landscape-first logical viewport and mobile landscape orientation
+- Seven named inhabitants: humans, elves, orcs and a goblin
+- Inhabitants start in separate regions instead of being clustered together
+- Individual curiosity, sociability and courage traits, hunger, fatigue, goals and short memories
+- Autonomous wandering constrained to each people's home region
+- Four cultural identities with different values, village names, house palettes and professions
+- Four settlements distributed across the continent
 - Village resource stocks for food, wood, materials and crafted goods
 - Profession-based resource production and periodic food consumption
-- Shared food stocks reduce residents' hunger; shortages increase it
-- On-screen summary of total food and wood across all four villages
-- Autonomous house construction when a village has a builder and enough wood and stone
-- Villages expand visually as new houses are completed
-- A short construction-event history records recent village growth
+- Autonomous house construction when a village has a builder and enough resources
 - Friendships and rivalries that can change when inhabitants meet
-- A short founding chronicle for the island's first years
-- Patches of poor, dry soil with sparse dry grass and small cracks
-- Tree crowns sway gently while trunks and shadows remain anchored
-- Small birds cross the sky, butterflies drift over the island, and leaves fall in the breeze
-- Subtle animated foam marks the shoreline
-- Generated looping island ambience with soft surf, wind, distant bird calls and insect tones
+- A short founding chronicle
+- Swaying trees, distant birds, animated coastal foam and moving water highlights
+- Generated looping ambience; no external audio files or network access required
 - Decorations generated once from a fixed seed
-- Water and foliage animation redrawn at a limited interval to reduce unnecessary work
 
 ## Design direction
 
@@ -62,20 +55,21 @@ The main scene is `scenes/world/world.tscn`.
 ## Android notes
 
 - The game is configured for landscape orientation.
-- The logical viewport remains 960×540 with canvas-item stretching and aspect preservation; the world itself is much larger and explored through the camera.
+- The logical viewport is 960×540; the world map is larger than the screen.
+- Drag with one finger to explore the map; pinch support depends on Android's gesture input delivery.
 - The Compatibility renderer is selected for broad device support.
-- Ambient audio is generated in GDScript at runtime; no audio download is required.
+- Ambient audio is generated in GDScript at runtime.
 - This repository contains source code, not a signed Android APK.
-- Runtime appearance, sound playback, orientation behavior and performance still need to be checked on a real Android device.
+- Runtime appearance, touch behavior, zoom gestures, performance and sound still need to be checked on a real Android device.
 
 ## Development roadmap
 
-1. Continental terrain, first inhabitants, village economies and autonomous house construction
-2. Functional profession tasks and more building types
-3. Deeper culture, family trees and a persistent historical chronicle
-4. Trade and diplomacy between peoples
-5. Faith, spiritual leaders and first divine interventions
-6. Rival divine powers and civilization milestones
-7. Local save and load
+1. Large continent, four regions, first inhabitants and village economies
+2. Progressive visible construction sites with builders who deliver materials
+3. Functional profession tasks, more building types and resource gathering
+4. Deeper culture, family trees and a persistent historical chronicle
+5. Trade and diplomacy between peoples
+6. Faith, spiritual leaders and first divine interventions
+7. Rival divine powers, civilization milestones and local save/load
 
 The initial prototype is offline-first and uses no paid API.
