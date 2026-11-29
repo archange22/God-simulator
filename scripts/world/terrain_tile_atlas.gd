@@ -11,10 +11,10 @@ static func create_texture() -> ImageTexture:
 	var image := Image.create(TILE_SIZE * TILE_COUNT, TILE_SIZE, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0, 0, 0, 1))
 	for variant in range(VARIANTS_PER_BIOME):
-		_draw_grass(image, variant * VARIANTS_PER_BIOME, variant)
-		_draw_forest(image, variant * VARIANTS_PER_BIOME + 1, variant)
-		_draw_sand(image, variant * VARIANTS_PER_BIOME + 2, variant)
-		_draw_marsh(image, variant * VARIANTS_PER_BIOME + 3, variant)
+		_draw_grass(image, variant, variant)
+		_draw_forest(image, VARIANTS_PER_BIOME + variant, variant)
+		_draw_sand(image, VARIANTS_PER_BIOME * 2 + variant, variant)
+		_draw_marsh(image, VARIANTS_PER_BIOME * 3 + variant, variant)
 	return ImageTexture.create_from_image(image)
 
 
