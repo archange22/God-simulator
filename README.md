@@ -15,6 +15,11 @@ Current scene features:
 - Seven named first inhabitants: humans, elves, orcs and a goblin
 - Individual curiosity, sociability and courage traits, plus hunger, fatigue, current goals and a short memory log
 - Lightweight autonomous wandering and distinct race silhouettes
+- Four cultural identities with different values, village names, house palettes and job lists
+- Four first settlements with small race-themed houses
+- Individual professions and personal relationship scores
+- Friendships and rivalries that can change when inhabitants meet
+- A short founding chronicle for the island's first years
 - Patches of poor, dry soil with sparse dry grass and small cracks
 - Tree crowns sway gently while trunks and shadows remain anchored
 - Small birds cross the sky, butterflies drift over the island, and leaves fall in the breeze
@@ -43,10 +48,11 @@ The main scene is `scenes/world/world.tscn`.
 
 ## Development roadmap
 
-1. Island and first autonomous inhabitants
-2. Homes, food, rest and safety needs
-3. Relationships, social memory and race cultures
-4. Faith generation and first miracle: rain
-5. Local save and load
+1. Island, first inhabitants and four founding settlements
+2. Functional homes, food production and profession tasks
+3. Deeper culture, family trees and a persistent historical chronicle
+4. Trade, diplomacy and group-level conflicts
+5. Faith generation and first miracle: rain
+6. Local save and load
 
 The initial prototype is offline-first and uses no paid API.
