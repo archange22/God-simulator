@@ -937,7 +937,23 @@ func _draw_settlements() -> void:
 			var building_position := _get_building_anchor(settlement, building_type)
 			_draw_village_building(building_position, building_type, house_color)
 		draw_rect(Rect2(center + Vector2(-4.0, -55.0), Vector2(8.0, 8.0)), house_color)
-		draw_string(ThemeDB.fallback_font, center + Vector2(-52.0, -62.0), str(settlement["name"]) + "  N" + str(settlement.get("level", 1)), HORIZONTAL_ALIGNMENT_LEFT, 165.0, 17, Color("#fff0ca"))
+		var population := int(settlement.get("population", 0))
+		var stage := _settlement_stage_label(int(settlement.get("level", 1)))
+		var village_label := str(settlement["name"]) + " • " + stage + " • " + str(population) + " hab."
+		draw_string(ThemeDB.fallback_font, center + Vector2(-70.0, -62.0), village_label, HORIZONTAL_ALIGNMENT_LEFT, 210.0, 14, Color("#fff0ca"))
+
+
+func _settlement_stage_label(level: int) -> String:
+	match level:
+		2:
+			return "Hameau"
+		3:
+			return "Village"
+		4:
+			return "Bourg"
+		5:
+			return "Petite ville"
+	return "Campement"
 
 
 func _draw_village_ground(center: Vector2, race: String, house_color: Color) -> void:
@@ -1212,7 +1228,7 @@ func _draw_villager(villager) -> void:
 		direction_index = 3
 
 	var frame_index := 0
-	if villager.is_moving:
+	if villager.is_moving or villager.is_working:
 		frame_index = int(floor(water_time * 7.0 + float(villager.identifier) * 0.5)) % 2
 
 	var source := Rect2(
@@ -1226,8 +1242,23 @@ func _draw_villager(villager) -> void:
 
 
 func _draw_villager_action(villager) -> void:
-	var action := str(villager.activity)
-	if action.is_empty():
+	var action := str(villager.work_animation)
+	match action:
+		"chop":
+			action = "chopping"
+		"farm":
+			action = "cultivating"
+		"forge":
+			action = "forging"
+		"build":
+			action = "building"
+		"mine":
+			action = "mining"
+		"trade":
+			action = "trading"
+		"craft":
+			action = "building"
+	if action.is_empty() or action == "idle" or action == "carry":
 		return
 	var phase := sin(water_time * 10.0 + float(villager.identifier) * 1.7)
 	var hand := villager.position + Vector2(23.0, -18.0)
@@ -1271,7 +1302,7 @@ func _draw_carried_resource(villager) -> void:
 		"wood":
 			draw_rect(Rect2(marker_position, Vector2(9, 4)), Color("#b17a47"))
 			draw_line(marker_position + Vector2(2, 1), marker_position + Vector2(7, 1), Color("#e0bd80"), 1.0)
-		"stone":
+		"stone", "materials":
 			draw_rect(Rect2(marker_position, Vector2(8, 6)), Color("#9da198"))
 			draw_rect(Rect2(marker_position + Vector2(2, -2), Vector2(4, 3)), Color("#c0c1b1"))
 		"food":
