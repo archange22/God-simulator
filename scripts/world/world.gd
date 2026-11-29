@@ -425,7 +425,7 @@ func _toggle_pause() -> void:
 func _set_simulation_speed(value: float) -> void:
 	simulation_speed = clampf(value, 1.0, 3.0)
 	if hud != null:
-		hud.set_simulation_state(simulation_paused, simulation_speed)
+		hud.call("set_simulation_state", simulation_paused, simulation_speed)
 
 
 func _cycle_simulation_speed() -> void:
