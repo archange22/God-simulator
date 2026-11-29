@@ -101,7 +101,10 @@ func _create_settlement(identifier: String, race: String, settlement_name: Strin
 		"development": 0.0,
 		"growth_progress": 0.0,
 		"level": 1,
-		"delivered_total": 0.0
+		"delivered_total": 0.0,
+		"birth_count": 0,
+		"starting_population": 0,
+		"demographic_history": []
 	}
 
 
@@ -118,6 +121,22 @@ func assign_society(villagers: Array) -> void:
 		villager._remember("Mon peuple valorise " + villager.cultural_values + ".")
 		villager._remember("Mon métier est : " + villager.job + ".")
 
+	var family_members: Dictionary = {}
+	for villager in villagers:
+		var village_key := str(villager.settlement_name)
+		if not family_members.has(village_key):
+			family_members[village_key] = []
+		family_members[village_key].append(villager)
+	for village_key in family_members.keys():
+		var members: Array = family_members[village_key]
+		var family_id := "family-" + str(village_key).to_lower().replace(" ", "-") + "-1"
+		for member in members:
+			member.family_id = family_id
+			member.family_name = "Foyer de " + str(village_key)
+			member.parents.clear()
+			member.children.clear()
+			member.life_stage = "Adulte"
+
 	next_villager_identifier = 7
 	for villager in villagers:
 		next_villager_identifier = maxi(next_villager_identifier, int(villager.identifier) + 1)
@@ -132,6 +151,44 @@ func assign_society(villagers: Array) -> void:
 			villager.relationships[other.identifier] = opinion
 			if opinion < 0.0:
 				villager.rivalries.append(other.identifier)
+
+
+func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> Dictionary:
+	var village_rows: Array[Dictionary] = []
+	var resident_rows: Array[Dictionary] = []
+	for settlement in settlements:
+		var village_name := str(settlement.get("name", ""))
+		var profession_counts: Dictionary = {}
+		var family_counts: Dictionary = {}
+		var population := 0
+		for villager in villagers:
+			if str(villager.settlement_name) != village_name:
+				continue
+			population += 1
+			var job_name := str(villager.job)
+			profession_counts[job_name] = int(profession_counts.get(job_name, 0)) + 1
+			var family_label := str(villager.family_name) if not str(villager.family_name).is_empty() else "Sans famille"
+			family_counts[family_label] = int(family_counts.get(family_label, 0)) + 1
+			var parent_names: Array[String] = []
+			for parent_id in villager.parents:
+				for possible_parent in villagers:
+					if int(possible_parent.identifier) == int(parent_id):
+						parent_names.append(str(possible_parent.display_name))
+			resident_rows.append({
+				"name": str(villager.display_name), "race": str(villager.race),
+					"job": job_name, "village": village_name,
+					"family": family_label, "life_stage": str(villager.life_stage),
+					"parents": parent_names
+			})
+		var initial_population := int(settlement.get("starting_population", population))
+		village_rows.append({
+			"name": village_name, "race": str(settlement.get("race", "")),
+				"population": population, "level": int(settlement.get("level", 1)),
+				"births": int(settlement.get("birth_count", 0)),
+				"change": population - initial_population,
+				"professions": profession_counts, "families": family_counts
+		})
+	return {"villages": village_rows, "residents": resident_rows, "total_population": villagers.size()}
 
 
 func _initial_opinion(first, second) -> float:
@@ -417,6 +474,8 @@ func _advance_settlement_development(villagers: Array, settlements: Array[Dictio
 			if villager.settlement_name == settlement_name:
 				population += 1
 		settlement["population"] = population
+		if int(settlement.get("starting_population", 0)) == 0 and population > 0:
+			settlement["starting_population"] = population
 		var stock: Dictionary = settlement_economies.get(settlement_name, {})
 		var food_secure := float(stock.get("food", 0.0)) >= float(population) * 2.0
 		var deliveries := float(settlement.get("delivered_total", 0.0))
@@ -454,12 +513,17 @@ func _advance_settlement_development(villagers: Array, settlements: Array[Dictio
 			stock["food"] = maxf(0.0, float(stock["food"]) - 2.0)
 			settlement_economies[settlement_name] = stock
 			settlement["growth_progress"] = 0.0
-			new_residents.append(_make_resident_data(settlement, population))
-			_register_construction(settlement_name + " accueille un nouvel habitant.")
+			var parent_ids: Array[int] = []
+			for potential_parent in villagers:
+				if str(potential_parent.settlement_name) == settlement_name and parent_ids.size() < 2:
+					parent_ids.append(int(potential_parent.identifier))
+			new_residents.append(_make_resident_data(settlement, population, parent_ids))
+			settlement["birth_count"] = int(settlement.get("birth_count", 0)) + 1
+			_register_construction(settlement_name + " accueille une naissance.")
 	return new_residents
 
 
-func _make_resident_data(settlement: Dictionary, current_population: int) -> Dictionary:
+func _make_resident_data(settlement: Dictionary, current_population: int, parent_ids: Array[int]) -> Dictionary:
 	var identifier := next_villager_identifier
 	next_villager_identifier += 1
 	var race := str(settlement["race"])
@@ -499,7 +563,12 @@ func _make_resident_data(settlement: Dictionary, current_population: int) -> Dic
 		"hair": hair_palette.get(race, Color("#49352b")),
 		"curiosity": 0.45 + float(posmod(identifier * 7, 45)) / 100.0,
 		"sociability": 0.4 + float(posmod(identifier * 11, 50)) / 100.0,
-		"courage": 0.35 + float(posmod(identifier * 13, 55)) / 100.0
+		"courage": 0.35 + float(posmod(identifier * 13, 55)) / 100.0,
+		"family_id": "family-" + str(settlement.get("id", "unknown")).to_lower() + "-1",
+		"family_name": "Foyer de " + str(settlement.get("name", "village")),
+		"parents": parent_ids,
+		"children": [],
+		"life_stage": "Enfant"
 	}
 
 
@@ -512,6 +581,11 @@ func assign_new_villager(new_villager, villagers: Array) -> void:
 	var jobs: Array = culture["jobs"]
 	new_villager.job = str(jobs[int(new_villager.identifier) % jobs.size()])
 	new_villager._remember("Je rejoins " + new_villager.settlement_name + " comme " + new_villager.job + ".")
+	for parent_id in new_villager.parents:
+		for parent in villagers:
+			if int(parent.identifier) == int(parent_id):
+				parent.children.append(int(new_villager.identifier))
+				parent._remember(str(new_villager.display_name) + " est né dans ma famille.")
 	new_villager.work_state = "to_source" if _get_profession_profile(new_villager.job)["mode"] in ["gather", "builder"] else "to_workplace"
 	new_villager.routine_initialized = false
 	for other in villagers:
