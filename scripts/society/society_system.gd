@@ -149,7 +149,7 @@ func _advance_economies(villagers: Array) -> void:
 			continue
 		var stock: Dictionary = settlement_economies[villager.settlement_name]
 		stock["food"] = float(stock["food"]) + 0.25
-		var profession := villager.job.to_lower()
+		var profession: String = str(villager.job).to_lower()
 		if profession.contains("cultivateur") or profession.contains("cultivatrice"):
 			stock["food"] = float(stock["food"]) + 1.4
 		elif profession.contains("herboriste") or profession.contains("cueilleur") or profession.contains("chasseur"):
@@ -182,7 +182,7 @@ func _advance_construction(villagers: Array, settlements: Array[Dictionary]) -> 
 		var settlement_name := str(settlement["name"])
 		var builders := 0
 		for villager in villagers:
-			var profession := villager.job.to_lower()
+			var profession: String = str(villager.job).to_lower()
 			if villager.settlement_name == settlement_name and (profession.contains("bâtisseur") or profession.contains("bâtisseuse")):
 				builders += 1
 		if builders == 0 or int(settlement["houses"]) >= 6:
