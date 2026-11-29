@@ -84,6 +84,8 @@ func assign_society(villagers: Array) -> void:
 				opinion = 0.25
 			elif villager.sociability > 0.8 or other.sociability > 0.8:
 				opinion = 0.35
+			if absf(villager.courage - other.courage) > 0.55 and minf(villager.sociability, other.sociability) < 0.65:
+				opinion = -0.2
 			villager.relationships[other.identifier] = opinion
 			if opinion < 0.0:
 				villager.rivalries.append(other.identifier)
