@@ -31,8 +31,9 @@ Current scene features:
 - Layered, outlined pixel-art trees with several foliage palettes and subtle sway
 - More detailed top-down character sprites with race-specific silhouettes and simple walk-cycle animation
 - Houses with layered walls, roof shading, windows and doors
-- Off-screen decoration culling to reduce unnecessary drawing work
-- Simulation updates separated from rendering cadence, with rendering targeted at 30 updates per second
+- Off-screen culling for decorations, mountains and inhabitants to reduce unnecessary drawing work
+- Fixed 0.10-second simulation steps, capped catch-up after frame stalls, and rendering targeted at 30 updates per second
+- Villagers retain a facing direction and stop their walk-cycle when standing still
 - Integer stretch scaling and nearest-neighbor texture filtering for sharper pixel-art presentation
 - Distant birds, animated coastal foam and moving water highlights
 - Generated looping ambience; no external audio files or network access required
