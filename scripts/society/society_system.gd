@@ -15,7 +15,7 @@ const RACE_CULTURES := {
 		"village_name": "Clairval",
 		"values": "adaptation, échange et entraide",
 		"house_color": Color("#b77d52"),
-		"jobs": ["cultivatrice", "artisane", "marchande", "bâtisseuse"]
+		"jobs": ["cultivatrice", "bâtisseuse", "marchande", "artisane"]
 	},
 	"Elfe": {
 		"people_name": "Cercle sylvestre",
@@ -42,6 +42,8 @@ const RACE_CULTURES := {
 
 var social_timer: float = 0.0
 var economy_timer: float = 0.0
+var construction_timer: float = 0.0
+var construction_events: Array[String] = []
 var settlement_economies: Dictionary = {}
 
 const FOUNDING_CHRONICLE := [
@@ -102,7 +104,7 @@ func assign_society(villagers: Array) -> void:
 
 
 
-func advance_society(villagers: Array, delta: float) -> void:
+func advance_society(villagers: Array, delta: float, settlements: Array[Dictionary]) -> void:
 	social_timer += delta
 	if social_timer >= 3.0:
 		social_timer = 0.0
@@ -112,6 +114,11 @@ func advance_society(villagers: Array, delta: float) -> void:
 	if economy_timer >= 5.0:
 		economy_timer = 0.0
 		_advance_economies(villagers)
+
+	construction_timer += delta
+	if construction_timer >= 15.0:
+		construction_timer = 0.0
+		_advance_construction(villagers, settlements)
 
 
 func _advance_relationships(villagers: Array) -> void:
@@ -173,6 +180,39 @@ func _advance_economies(villagers: Array) -> void:
 		else:
 			villager.hunger = minf(100.0, villager.hunger + 3.0)
 		settlement_economies[villager.settlement_name] = village_stock
+
+
+func _advance_construction(villagers: Array, settlements: Array[Dictionary]) -> void:
+	for settlement in settlements:
+		var settlement_name := str(settlement["name"])
+		var builders := 0
+		for villager in villagers:
+			if villager.settlement_name == settlement_name and villager.job.to_lower().contains("bâtisseur"):
+				builders += 1
+		if builders == 0 or int(settlement["houses"]) >= 6:
+			continue
+		if not settlement_economies.has(settlement_name):
+			continue
+		var stock: Dictionary = settlement_economies[settlement_name]
+		var wood_cost := 5.0
+		var material_cost := 3.0
+		if float(stock["wood"]) < wood_cost or float(stock["materials"]) < material_cost:
+			continue
+		stock["wood"] = float(stock["wood"]) - wood_cost
+		stock["materials"] = float(stock["materials"]) - material_cost
+		settlement_economies[settlement_name] = stock
+		settlement["houses"] = int(settlement["houses"]) + 1
+		var event_text := settlement_name + " construit une nouvelle maison."
+		construction_events.append(event_text)
+		if construction_events.size() > 12:
+			construction_events.pop_front()
+		for villager in villagers:
+			if villager.settlement_name == settlement_name:
+				villager._remember("Une nouvelle maison est construite dans mon village.")
+
+
+func get_construction_events() -> Array[String]:
+	return construction_events.duplicate()
 
 
 func get_total_resources() -> Dictionary:
