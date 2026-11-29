@@ -18,6 +18,10 @@ Current scene features:
 - Four cultural identities with different values, village names, house palettes and job lists
 - Four first settlements with small race-themed houses
 - Individual professions and personal relationship scores
+- Village resource stocks for food, wood, materials and crafted goods
+- Profession-based resource production and periodic food consumption
+- Shared food stocks reduce residents' hunger; shortages increase it
+- On-screen summary of total food and wood across all four villages
 - Friendships and rivalries that can change when inhabitants meet
 - A short founding chronicle for the island's first years
 - Patches of poor, dry soil with sparse dry grass and small cracks
@@ -49,10 +53,11 @@ The main scene is `scenes/world/world.tscn`.
 ## Development roadmap
 
 1. Island, first inhabitants and four founding settlements
-2. Functional homes, food production and profession tasks
-3. Deeper culture, family trees and a persistent historical chronicle
-4. Trade, diplomacy and group-level conflicts
-5. Faith generation and first miracle: rain
-6. Local save and load
+2. Basic village economies and food needs
+3. Functional homes, deeper profession tasks and construction
+4. Deeper culture, family trees and a persistent historical chronicle
+5. Trade, diplomacy and group-level conflicts
+6. Faith generation and first miracle: rain
+7. Local save and load
 
 The initial prototype is offline-first and uses no paid API.
