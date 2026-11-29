@@ -2,14 +2,17 @@
 
 Pixel-art 2D god simulation for Android and PC, built with Godot 4.
 
-## Current milestone — Expanded island and first inhabitants
+## Current milestone — First region of a large continent
 
-The first scene is a procedural tropical island drawn with Godot's built-in 2D drawing API. No external art assets, audio files or network access are required.
+The first scene is a procedural pixel-art mainland drawn with Godot's built-in 2D drawing API. The landmass continues beyond the visible region: the starting area shows the western coast and the first settlements, while the camera can explore a much larger territory. No external art assets, audio files or network access are required.
 
 Current scene features:
-- Landscape-first composition (960×540 logical viewport)
+- Landscape-first composition (960×540 logical viewport over a much larger world)
 - Mobile orientation explicitly set to landscape
-- Larger irregular island with layered shoreline, beach, grass and soft ground shadow
+- Large continental landmass with an irregular western coastline and land continuing beyond the visible map
+- Rivers, lakes, mountain ranges, plains, dry regions and several forest zones
+- Wider procedural terrain with deterministic grass, trees, bushes, rocks and coastal water details
+- Camera exploration: drag to pan and pinch to zoom on Android; left-drag and mouse wheel on PC
 - Shallow-water reef, color variation and slowly moving surface highlights
 - Expanded island footprint with deterministic vegetation, rocks, bushes and sand details
 - Seven named first inhabitants: humans, elves, orcs and a goblin
@@ -59,7 +62,7 @@ The main scene is `scenes/world/world.tscn`.
 ## Android notes
 
 - The game is configured for landscape orientation.
-- The logical viewport is 960×540 with canvas-item stretching and aspect preservation.
+- The logical viewport remains 960×540 with canvas-item stretching and aspect preservation; the world itself is much larger and explored through the camera.
 - The Compatibility renderer is selected for broad device support.
 - Ambient audio is generated in GDScript at runtime; no audio download is required.
 - This repository contains source code, not a signed Android APK.
@@ -67,7 +70,7 @@ The main scene is `scenes/world/world.tscn`.
 
 ## Development roadmap
 
-1. Island, first inhabitants, village economies and autonomous house construction
+1. Continental terrain, first inhabitants, village economies and autonomous house construction
 2. Functional profession tasks and more building types
 3. Deeper culture, family trees and a persistent historical chronicle
 4. Trade and diplomacy between peoples
