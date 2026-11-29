@@ -3,7 +3,7 @@ extends RefCounted
 
 const TILE_SIZE := 32
 const VARIANTS_PER_BIOME := 4
-const BIOME_COUNT := 4
+const BIOME_COUNT := 5
 const TILE_COUNT := VARIANTS_PER_BIOME * BIOME_COUNT
 
 
@@ -15,6 +15,7 @@ static func create_texture() -> ImageTexture:
 		_draw_forest(image, VARIANTS_PER_BIOME + variant, variant)
 		_draw_sand(image, VARIANTS_PER_BIOME * 2 + variant, variant)
 		_draw_marsh(image, VARIANTS_PER_BIOME * 3 + variant, variant)
+		_draw_beach(image, VARIANTS_PER_BIOME * 4 + variant, variant)
 	return ImageTexture.create_from_image(image)
 
 
@@ -68,3 +69,14 @@ static func _draw_marsh(image: Image, tile: int, variant: int) -> void:
 		_rect(image, tile, x, y, 2, 3, Color("#477b70"))
 		if i % 3 == 0:
 			_pixel(image, tile, x + 2, y, Color("#a6b66c"))
+
+
+static func _draw_beach(image: Image, tile: int, variant: int) -> void:
+	var palettes := [Color("#d9c18a"), Color("#e0ca96"), Color("#d2b77e"), Color("#e5d09c")]
+	_rect(image, tile, 0, 0, 32, 32, palettes[variant])
+	for i in range(20):
+		var x := (i * 9 + 4 + variant * 7) % 31
+		var y := (i * 15 + 2 + variant * 11) % 31
+		_pixel(image, tile, x, y, Color("#f0dfb1") if i % 3 == 0 else Color("#bba16d"))
+		if i % 6 == 0:
+			_rect(image, tile, x, y + 1, 2, 1, Color("#9dbb9a"))
