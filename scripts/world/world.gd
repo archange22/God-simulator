@@ -611,12 +611,25 @@ func _draw_terrain_tiles() -> void:
 				biome_index = 3
 			elif _is_forest_point(tile_center):
 				biome_index = 1
+			# A narrow sandy transition softens the boundary between land and water.
+			if _is_shore_tile(tile_center):
+				biome_index = 4
 			# Stable coordinate hashing selects a variant without runtime randomness.
 			var variant_index := posmod(tile_x * 17 + tile_y * 31 + tile_x * tile_y * 3, 4)
 			var tile_index := biome_index * 4 + variant_index
 			var source := Rect2(Vector2(tile_index * 32, 0), Vector2(32, 32))
 			var destination := Rect2(tile_position, Vector2(32, 32))
 			draw_texture_rect_region(terrain_atlas, destination, source, Color.WHITE, false, true)
+
+
+func _is_shore_tile(center: Vector2) -> bool:
+	# Cardinal samples detect nearby ocean or lake water without a costly distance scan.
+	var shore_offset := 24.0
+	var directions := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
+	for direction in directions:
+		if not _is_land_point(center + direction * shore_offset):
+			return true
+	return false
 
 
 func _draw_lakes_and_river() -> void:
