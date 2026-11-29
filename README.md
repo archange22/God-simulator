@@ -14,13 +14,15 @@ Current scene features:
 - Deterministic vegetation, rocks, bushes and sand details
 - Patches of poor, dry soil with sparse dry grass and small cracks
 - Tree crowns sway gently while trunks and shadows remain anchored
-- Generated looping island ambience with soft surf and wind tones
+- Small birds cross the sky, butterflies drift over the island, and leaves fall in the breeze
+- Subtle animated foam marks the shoreline
+- Generated looping island ambience with soft surf, wind, distant bird calls and insect tones
 - Decorations generated once from a fixed seed
 - Water and foliage animation redrawn at a limited interval to reduce unnecessary work
 
 ## Open and run
 
-1. Install Godot 4.3 or a compatible newer Godot 4 release.
+1. Install Godot 4.7 to match the project feature version.
 2. Download this repository as a ZIP and extract it.
 3. In Godot, import the extracted folder containing `project.godot`.
 4. Open the project and run the main scene.
