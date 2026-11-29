@@ -22,21 +22,21 @@ const RACE_CULTURES := {
 		"village_name": "Feuillelune",
 		"values": "harmonie avec la forêt, savoir et patience",
 		"house_color": Color("#668b63"),
-		"jobs": ["herboriste", "éclaireur", "artisan du bois", "gardien du bosquet"]
+		"jobs": ["herboriste", "éclaireur", "artisan du bois", "bâtisseur sylvestre"]
 	},
 	"Orc": {
 		"people_name": "Clan de la Pierre-Rouge",
 		"village_name": "Rochebrune",
 		"values": "loyauté, courage et mérite",
 		"house_color": Color("#98704f"),
-		"jobs": ["tailleur de pierre", "garde", "forgeron", "chasseur"]
+		"jobs": ["tailleur de pierre", "bâtisseur", "forgeron", "chasseur"]
 	},
 	"Gobelin": {
 		"people_name": "Petite ligue des terriers",
 		"village_name": "Trou-Vert",
 		"values": "ingéniosité, curiosité et récupération",
 		"house_color": Color("#8b78a8"),
-		"jobs": ["inventeur", "collecteur", "réparateur", "cueilleur"]
+		"jobs": ["inventeur", "collecteur", "bâtisseur gobelin", "cueilleur"]
 	}
 }
 
