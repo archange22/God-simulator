@@ -113,3 +113,9 @@ Human vegetable plots and elven herb beds now show three visual growth stages. I
 ## Distinct village architecture
 
 The four founding settlements now render with race-specific house silhouettes and materials. Human homes use timber-and-plaster walls and pitched roofs; elven homes use pale walls and layered leaf-like roofs; orc homes use heavy stone walls and broad roofs; goblin homes use low burrow-like huts with patched timber. Each settlement also has a matching communal detail area and small paths. These are procedural placeholder structures, not final hand-authored art. The renderer still needs a Godot 4.7 runtime check and Android performance testing.
+
+## Functional village buildings
+
+Settlements now follow race-specific construction plans and spend stored wood and materials to build functional farms, markets, forges, workshops and warehouses. Farms increase food production; markets add crafted-goods income; workshops and forges convert stored inputs into goods; warehouses increase each resource stock limit. Builders construct one planned building at a time, and residents record completed construction in their memories. The village renderer displays a distinct structure for each completed building.
+
+This is a first-pass economic simulation: markets do not yet trade with other villages, buildings do not have workers assigned to them, and construction is instantaneous. Godot 4.7 runtime and Android performance validation are still required.
