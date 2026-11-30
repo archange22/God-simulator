@@ -167,6 +167,9 @@ func _life_stage_for_age(age_years: float) -> String:
 func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> Dictionary:
 	var village_rows: Array[Dictionary] = []
 	var resident_rows: Array[Dictionary] = []
+	var resident_names_by_id: Dictionary = {}
+	for villager in villagers:
+		resident_names_by_id[int(villager.identifier)] = str(villager.display_name)
 	for settlement in settlements:
 		var village_name := str(settlement.get("name", ""))
 		var profession_counts: Dictionary = {}
@@ -182,14 +185,12 @@ func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> D
 			family_counts[family_label] = int(family_counts.get(family_label, 0)) + 1
 			var parent_names: Array[String] = []
 			for parent_id in villager.parents:
-				for possible_parent in villagers:
-					if int(possible_parent.identifier) == int(parent_id):
-						parent_names.append(str(possible_parent.display_name))
+				if resident_names_by_id.has(int(parent_id)):
+					parent_names.append(str(resident_names_by_id[int(parent_id)]))
 			var child_names: Array[String] = []
 			for child_id in villager.children:
-				for possible_child in villagers:
-					if int(possible_child.identifier) == int(child_id):
-						child_names.append(str(possible_child.display_name))
+				if resident_names_by_id.has(int(child_id)):
+					child_names.append(str(resident_names_by_id[int(child_id)]))
 			var relationship_count := villager.relationships.size()
 			var rivalry_count := villager.rivalries.size()
 			resident_rows.append({
@@ -381,28 +382,46 @@ func advance_society(villagers: Array, delta: float, settlements: Array[Dictiona
 
 
 func _advance_relationships(villagers: Array) -> void:
+	const CELL_SIZE := 48.0
+	var spatial_cells: Dictionary = {}
 	for villager in villagers:
-		for other in villagers:
-			if villager.identifier == other.identifier:
-				continue
-			var distance: float = villager.position.distance_to(other.position)
-			if distance > 48.0:
-				continue
-			var previous_opinion := float(villager.relationships.get(other.identifier, 0.0))
-			var opinion := previous_opinion
-			var change: float = 0.015 * (villager.sociability + other.sociability)
-			if opinion < 0.0:
-				change = 0.03 * ((villager.sociability + other.sociability) * 0.5 - 0.65)
-			opinion = clampf(opinion + change, -1.0, 1.0)
-			villager.relationships[other.identifier] = opinion
-			if opinion <= -0.35 and not villager.rivalries.has(other.identifier):
-				villager.rivalries.append(other.identifier)
-				villager._remember("Une rivalité grandit avec " + other.display_name + ".")
-			elif opinion > -0.1 and villager.rivalries.has(other.identifier):
-				villager.rivalries.erase(other.identifier)
-				villager._remember("La tension avec " + other.display_name + " diminue.")
-			elif previous_opinion < 0.75 and opinion >= 0.75:
-				villager._remember("Je commence à faire confiance à " + other.display_name + ".")
+		var cell := Vector2i(
+			floori(villager.position.x / CELL_SIZE),
+			floori(villager.position.y / CELL_SIZE)
+		)
+		if not spatial_cells.has(cell):
+			spatial_cells[cell] = []
+		spatial_cells[cell].append(villager)
+
+	for villager in villagers:
+		var current_cell := Vector2i(
+			floori(villager.position.x / CELL_SIZE),
+			floori(villager.position.y / CELL_SIZE)
+		)
+		for offset_y in range(-1, 2):
+			for offset_x in range(-1, 2):
+				var nearby_cell := current_cell + Vector2i(offset_x, offset_y)
+				var nearby_villagers: Array = spatial_cells.get(nearby_cell, [])
+				for other in nearby_villagers:
+					if villager.identifier == other.identifier:
+						continue
+					if villager.position.distance_squared_to(other.position) > 2304.0:
+						continue
+					var previous_opinion := float(villager.relationships.get(other.identifier, 0.0))
+					var opinion := previous_opinion
+					var change: float = 0.015 * (villager.sociability + other.sociability)
+					if opinion < 0.0:
+						change = 0.03 * ((villager.sociability + other.sociability) * 0.5 - 0.65)
+					opinion = clampf(opinion + change, -1.0, 1.0)
+					villager.relationships[other.identifier] = opinion
+					if opinion <= -0.35 and not villager.rivalries.has(other.identifier):
+						villager.rivalries.append(other.identifier)
+						villager._remember("Une rivalité grandit avec " + other.display_name + ".")
+					elif opinion > -0.1 and villager.rivalries.has(other.identifier):
+						villager.rivalries.erase(other.identifier)
+						villager._remember("La tension avec " + other.display_name + " diminue.")
+					elif previous_opinion < 0.75 and opinion >= 0.75:
+						villager._remember("Je commence à faire confiance à " + other.display_name + ".")
 
 
 func _advance_economies(villagers: Array, settlements: Array[Dictionary]) -> void:
