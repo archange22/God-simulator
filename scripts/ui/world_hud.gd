@@ -32,7 +32,10 @@ var population_village_picker: OptionButton
 var population_summary_label: Label
 var population_family_label: Label
 var population_list: ItemList
+var population_profile_label: Label
 var population_data: Dictionary = {}
+var visible_resident_rows: Array[Dictionary] = []
+var selected_resident_name := ""
 var population_panel_open := false
 
 
@@ -147,39 +150,114 @@ func _build_population_panel() -> void:
 	population_panel.custom_minimum_size = Vector2(540.0, 480.0)
 	population_panel.visible = false
 	add_child(population_panel)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	population_panel.add_child(scroll)
+
 	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 7)
-	population_panel.add_child(column)
+	scroll.add_child(column)
+
 	var heading := Label.new()
 	heading.text = "REGISTRE DE LA POPULATION"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_color_override("font_color", Color("#f5e7c7"))
 	heading.add_theme_font_size_override("font_size", 19)
 	column.add_child(heading)
+
 	population_village_picker = OptionButton.new()
 	population_village_picker.item_selected.connect(_on_population_village_selected)
 	column.add_child(population_village_picker)
+
 	population_summary_label = Label.new()
 	population_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	population_summary_label.add_theme_color_override("font_color", Color("#e1d5b7"))
 	column.add_child(population_summary_label)
+
 	var resident_heading := Label.new()
-	resident_heading.text = "HABITANTS — métier, race et famille"
+	resident_heading.text = "HABITANTS — sélectionner une personne"
 	resident_heading.add_theme_color_override("font_color", Color("#f5e7c7"))
 	column.add_child(resident_heading)
+
 	population_list = ItemList.new()
-	population_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	population_list.custom_minimum_size = Vector2(500.0, 175.0)
+	population_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	population_list.custom_minimum_size = Vector2(490.0, 130.0)
 	population_list.add_theme_font_size_override("font_size", 13)
+	population_list.item_selected.connect(_on_resident_selected)
 	column.add_child(population_list)
+
+	population_profile_label = Label.new()
+	population_profile_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	population_profile_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	population_profile_label.custom_minimum_size = Vector2(490.0, 110.0)
+	population_profile_label.add_theme_color_override("font_color", Color("#f0dfbd"))
+	column.add_child(population_profile_label)
+
 	population_family_label = Label.new()
 	population_family_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	population_family_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	population_family_label.custom_minimum_size = Vector2(490.0, 90.0)
 	population_family_label.add_theme_color_override("font_color", Color("#d8cfae"))
-	population_family_label.custom_minimum_size = Vector2(0.0, 42.0)
 	column.add_child(population_family_label)
-	var close_button := _make_button("Fermer le registre", Vector2(500.0, 36.0))
+
+	var close_button := _make_button("Fermer le registre", Vector2(490.0, 36.0))
 	close_button.pressed.connect(toggle_population_panel)
 	column.add_child(close_button)
+
+
+func _on_resident_selected(index: int) -> void:
+	if index < 0 or index >= visible_resident_rows.size():
+		return
+	selected_resident_name = str(visible_resident_rows[index].get("name", ""))
+	_render_resident_profile(index)
+
+
+func _render_resident_profile(index: int) -> void:
+	if index < 0 or index >= visible_resident_rows.size():
+		population_profile_label.text = "Sélectionne un habitant pour consulter sa fiche."
+		return
+	var resident: Dictionary = visible_resident_rows[index]
+	var parents: Array = resident.get("parents", [])
+	var children: Array = resident.get("children", [])
+	var memories: Array = resident.get("memories", [])
+	var recent_memories: Array[String] = []
+	var first_memory := maxi(0, memories.size() - 3)
+	for memory_index in range(first_memory, memories.size()):
+		recent_memories.append(str(memories[memory_index]))
+	var family_links := "Parents : " + (", ".join(parents) if not parents.is_empty() else "non renseignés")
+	family_links += " | Enfants : " + (", ".join(children) if not children.is_empty() else "aucun enregistré")
+	var needs := "Faim : %.0f/100 | Fatigue : %.0f/100" % [
+		float(resident.get("hunger", 0.0)),
+		float(resident.get("tiredness", 0.0))
+	]
+	var personality := "Curiosité : %.2f | Sociabilité : %.2f | Courage : %.2f" % [
+		float(resident.get("curiosity", 0.0)),
+		float(resident.get("sociability", 0.0)),
+		float(resident.get("courage", 0.0))
+	]
+	var social := "Relations : %d | Rivalités : %d" % [
+		int(resident.get("relationship_count", 0)),
+		int(resident.get("rivalry_count", 0))
+	]
+	population_profile_label.text = "FICHE DE " + str(resident.get("name", "Habitant")) + "\nÂge : %.1f ans — %s | Métier : %s | Race : %s\nVillage : %s | Culture : %s\n%s\n%s\n%s\nObjectif : %s | Activité : %s\n%s\nSouvenirs récents : %s" % [
+		float(resident.get("age_years", 0.0)),
+		str(resident.get("life_stage", "")),
+		str(resident.get("job", "")),
+		str(resident.get("race", "")),
+		str(resident.get("village", "")),
+		str(resident.get("culture", "")),
+		family_links,
+		needs,
+		personality,
+		social,
+		str(resident.get("current_goal", "")),
+		str(resident.get("work_state", "")),
+		str(resident.get("values", "")),
+		" | ".join(recent_memories)
+	]
 
 
 func show_population_panel() -> void:
@@ -232,24 +310,36 @@ func _render_population_village(index: int) -> void:
 	var change := int(village.get("change", 0))
 	var change_text := "+" + str(change) if change > 0 else str(change)
 	population_summary_label.text = str(village.get("name", "Village")) + " — " + str(village.get("race", "")) + "\nPopulation : " + str(population) + " | Niveau : " + str(village.get("level", 1)) + " | Naissances : " + str(village.get("births", 0)) + " | Évolution : " + change_text
+
 	population_list.clear()
+	visible_resident_rows.clear()
 	var families: Dictionary = village.get("families", {})
 	var professions: Dictionary = village.get("professions", {})
+	var selected_index := -1
 	for resident in population_data.get("residents", []):
 		if str(resident.get("village", "")) != str(village.get("name", "")):
 			continue
-		var family_links := ""
-		var parents: Array = resident.get("parents", [])
-		var children: Array = resident.get("children", [])
-		if not parents.is_empty():
-			family_links += " — Parents : " + str(parents)
-		if not children.is_empty():
-			family_links += " — Enfants : " + str(children)
-		population_list.add_item(str(resident.get("name", "")) + " — " + str(resident.get("life_stage", "")) + " — " + str(resident.get("race", "")) + " — " + str(resident.get("job", "")) + " — " + str(resident.get("family", "")) + family_links)
+		visible_resident_rows.append(resident)
+		var resident_age := float(resident.get("age_years", 0.0))
+		var row_text := str(resident.get("name", "")) + " — " + str(resident.get("life_stage", "")) + " (%.1f ans)" % resident_age
+		row_text += " — " + str(resident.get("race", "")) + " — " + str(resident.get("job", ""))
+		population_list.add_item(row_text)
+		if str(resident.get("name", "")) == selected_resident_name:
+			selected_index = visible_resident_rows.size() - 1
+
+	if selected_index < 0 and not visible_resident_rows.is_empty():
+		selected_index = 0
+		selected_resident_name = str(visible_resident_rows[0].get("name", ""))
+	if selected_index >= 0:
+		population_list.select(selected_index)
+		_render_resident_profile(selected_index)
+	else:
+		population_profile_label.text = "Aucun habitant enregistré dans ce village."
+
 	var family_text := "Familles :"
 	for family_name in families.keys():
 		family_text += "\n" + str(family_name) + " (" + str(families[family_name]) + " membre(s))"
-	var history_text := "Évolution :"
+	var history_text := "Évolution démographique :"
 	var history: Array = village.get("history", [])
 	for entry in history:
 		history_text += "  " + str(entry.get("population", 0))
@@ -359,9 +449,9 @@ func _apply_control_layout() -> void:
 		controls_panel.anchor_right = 0.5
 		controls_panel.anchor_top = 1.0
 		controls_panel.anchor_bottom = 1.0
-		controls_panel.offset_left = -70.0
-		controls_panel.offset_top = -342.0
-		controls_panel.offset_right = 70.0
+		controls_panel.offset_left = -80.0
+		controls_panel.offset_top = -390.0
+		controls_panel.offset_right = 80.0
 		controls_panel.offset_bottom = -10.0
 
 
