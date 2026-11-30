@@ -170,3 +170,14 @@ Touchscreen map exploration remains available by dragging with one finger and pi
 The **Population** gameplay button opens the village register. Select one of the four settlements to inspect its residents, race, profession and household. The overview shows current population, settlement tier, recorded births, net change from the initial population, profession counts and a compact population history. Choosing a village in the register also moves the camera to it; tapping a village on the map opens the same register for that settlement.
 
 Founding residents are grouped into a household per village. When the existing growth conditions produce a new resident, the simulation records up to two existing villagers as parents and adds the child to their family records. This is an initial family and demographic ledger, not yet a complete life simulation: age progression, mortality, partnership formation and a graphical family tree are not implemented. The project still needs Godot 4.7 runtime parsing and Android/PC testing; these changes have only received source-level checks.
+
+
+## Individual inhabitant profiles and aging
+
+Selecting a resident in the population register opens an individual record with age, life stage, race, profession, village, family links, culture and values, current goal and work state, hunger, fatigue, personality traits, relationship/rivalry counts and recent memories. The population register is scrollable on smaller screens.
+
+Inhabitants age during simulation time: one simulated year passes every 120 seconds of simulation. Life stages are child (under 13), adolescent (13–17), adult (18–59) and elder (60+). Children younger than 16 do not receive a work assignment; they enter the workforce at 16. New births begin at age zero. This first aging model does not yet include mortality, retirement, school or partnership formation.
+
+## Automated Godot validation
+
+GitHub Actions now has a Godot 4.7 headless validation workflow. It imports the project and starts the main scene headlessly on pushes and pull requests. A successful source edit is not considered runtime-verified until this workflow completes successfully.
