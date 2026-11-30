@@ -27,6 +27,7 @@ var family_name: String = ""
 var parents: Array[int] = []
 var children: Array[int] = []
 var life_stage: String = "Adulte"
+var age_years: float = 24.0
 var job: String = "sans métier"
 var house_color: Color = Color("#9b8055")
 var relationships: Dictionary = {}
@@ -73,6 +74,7 @@ func setup(data: Dictionary) -> void:
 	family_name = str(data.get("family_name", ""))
 	parents.assign(data.get("parents", []))
 	children.assign(data.get("children", []))
+	age_years = maxf(0.0, float(data.get("age_years", 18.0 + float(posmod(identifier * 7, 35)))))
 	life_stage = str(data.get("life_stage", "Adulte"))
 	_remember("Je découvre ce continent.")
 
