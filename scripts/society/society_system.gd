@@ -190,7 +190,7 @@ func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> D
 				for possible_child in villagers:
 					if int(possible_child.identifier) == int(child_id):
 						child_names.append(str(possible_child.display_name))
- 			var relationship_count := villager.relationships.size()
+			var relationship_count := villager.relationships.size()
 			var rivalry_count := villager.rivalries.size()
 			resident_rows.append({
 				"id": int(villager.identifier),
