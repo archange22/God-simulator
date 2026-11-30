@@ -71,6 +71,7 @@ var development_timer: float = 0.0
 var construction_events: Array[String] = []
 var settlement_economies: Dictionary = {}
 var next_villager_identifier: int = 7
+const AGE_YEARS_PER_SIMULATION_SECOND := 1.0 / 120.0
 
 
 func create_settlements() -> Array[Dictionary]:
@@ -153,6 +154,16 @@ func assign_society(villagers: Array) -> void:
 				villager.rivalries.append(other.identifier)
 
 
+func _life_stage_for_age(age_years: float) -> String:
+	if age_years < 13.0:
+		return "Enfant"
+	if age_years < 18.0:
+		return "Adolescent"
+	if age_years < 60.0:
+		return "Adulte"
+	return "Aîné"
+
+
 func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> Dictionary:
 	var village_rows: Array[Dictionary] = []
 	var resident_rows: Array[Dictionary] = []
@@ -179,11 +190,26 @@ func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> D
 				for possible_child in villagers:
 					if int(possible_child.identifier) == int(child_id):
 						child_names.append(str(possible_child.display_name))
+ 			var relationship_count := villager.relationships.size()
+			var rivalry_count := villager.rivalries.size()
 			resident_rows.append({
+				"id": int(villager.identifier),
 				"name": str(villager.display_name), "race": str(villager.race),
 					"job": job_name, "village": village_name,
 					"family": family_label, "life_stage": str(villager.life_stage),
-					"parents": parent_names, "children": child_names
+					"age_years": float(villager.age_years),
+					"parents": parent_names, "children": child_names,
+					"current_goal": str(villager.current_goal),
+					"work_state": str(villager.work_state),
+					"hunger": float(villager.hunger), "tiredness": float(villager.tiredness),
+					"curiosity": float(villager.curiosity),
+					"sociability": float(villager.sociability),
+					"courage": float(villager.courage),
+					"culture": str(villager.culture_name),
+					"values": str(villager.cultural_values),
+					"relationship_count": relationship_count,
+					"rivalry_count": rivalry_count,
+					"memories": villager.memories.duplicate()
 			})
 		var initial_population := int(settlement.get("starting_population", population))
 		village_rows.append({
@@ -211,6 +237,8 @@ func _initial_opinion(first, second) -> float:
 
 
 func get_worker_assignment(villager, settlement: Dictionary) -> Dictionary:
+	if float(villager.age_years) < 16.0:
+		return {}
 	var profile := _get_profession_profile(str(villager.job))
 	var building_type := str(profile["building"])
 	var buildings: Array = settlement.get("buildings", [])
@@ -322,6 +350,13 @@ func resolve_villager_logistics(villager, resource_nodes: Array[Dictionary], set
 
 
 func advance_society(villagers: Array, delta: float, settlements: Array[Dictionary]) -> Array[Dictionary]:
+	for villager in villagers:
+		var previous_stage := str(villager.life_stage)
+		villager.age_years += delta * AGE_YEARS_PER_SIMULATION_SECOND
+		var updated_stage := _life_stage_for_age(villager.age_years)
+		if updated_stage != previous_stage:
+			villager.life_stage = updated_stage
+			villager._remember("Je passe à une nouvelle étape de ma vie : " + updated_stage + ".")
 	social_timer += delta
 	if social_timer >= 3.0:
 		social_timer = 0.0
@@ -527,7 +562,7 @@ func _advance_settlement_development(villagers: Array, settlements: Array[Dictio
 			settlement["growth_progress"] = 0.0
 			var parent_ids: Array[int] = []
 			for potential_parent in villagers:
-				if str(potential_parent.settlement_name) == settlement_name and parent_ids.size() < 2:
+				if str(potential_parent.settlement_name) == settlement_name and float(potential_parent.age_years) >= 18.0 and parent_ids.size() < 2:
 					parent_ids.append(int(potential_parent.identifier))
 			new_residents.append(_make_resident_data(settlement, population, parent_ids))
 			settlement["birth_count"] = int(settlement.get("birth_count", 0)) + 1
@@ -580,7 +615,8 @@ func _make_resident_data(settlement: Dictionary, current_population: int, parent
 		"family_name": "Foyer de " + str(settlement.get("name", "village")),
 		"parents": parent_ids,
 		"children": [],
-		"life_stage": "Enfant"
+		"life_stage": "Enfant",
+		"age_years": 0.0
 	}
 
 
