@@ -227,8 +227,8 @@ func _render_resident_profile(index: int) -> void:
 	var first_memory := maxi(0, memories.size() - 3)
 	for memory_index in range(first_memory, memories.size()):
 		recent_memories.append(str(memories[memory_index]))
-	var family_links := "Parents : " + (", ".join(parents) if not parents.is_empty() else "non renseignés")
-	family_links += " | Enfants : " + (", ".join(children) if not children.is_empty() else "aucun enregistré")
+	var family_links := "Parents : " + (str(parents) if not parents.is_empty() else "non renseignés")
+	family_links += " | Enfants : " + (str(children) if not children.is_empty() else "aucun enregistré")
 	var needs := "Faim : %.0f/100 | Fatigue : %.0f/100" % [
 		float(resident.get("hunger", 0.0)),
 		float(resident.get("tiredness", 0.0))
@@ -242,7 +242,8 @@ func _render_resident_profile(index: int) -> void:
 		int(resident.get("relationship_count", 0)),
 		int(resident.get("rivalry_count", 0))
 	]
-	population_profile_label.text = "FICHE DE " + str(resident.get("name", "Habitant")) + "\nÂge : %.1f ans — %s | Métier : %s | Race : %s\nVillage : %s | Culture : %s\n%s\n%s\n%s\nObjectif : %s | Activité : %s\n%s\nSouvenirs récents : %s" % [
+	var profile_format := "Âge : %.1f ans — %s | Métier : %s | Race : %s\nVillage : %s | Culture : %s\n%s\n%s\n%s\nObjectif : %s | Activité : %s\n%s\nSouvenirs récents : %s"
+	population_profile_label.text = "FICHE DE " + str(resident.get("name", "Habitant")) + "\n" + profile_format % [
 		float(resident.get("age_years", 0.0)),
 		str(resident.get("life_stage", "")),
 		str(resident.get("job", "")),
@@ -256,7 +257,7 @@ func _render_resident_profile(index: int) -> void:
 		str(resident.get("current_goal", "")),
 		str(resident.get("work_state", "")),
 		str(resident.get("values", "")),
-		" | ".join(recent_memories)
+		str(recent_memories)
 	]
 
 
