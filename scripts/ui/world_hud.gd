@@ -243,7 +243,7 @@ func _render_resident_profile(index: int) -> void:
 		int(resident.get("rivalry_count", 0))
 	]
 	var profile_format := "Âge : %.1f ans — %s | Métier : %s | Race : %s\nVillage : %s | Culture : %s\n%s\n%s\n%s\nObjectif : %s | Activité : %s\n%s\nSouvenirs récents : %s"
-	population_profile_label.text = "FICHE DE " + str(resident.get("name", "Habitant")) + "\n" + profile_format % [
+	population_profile_label.text = "FICHE DE " + str(resident.get("name", "Habitant")) + "\n" + (profile_format % [
 		float(resident.get("age_years", 0.0)),
 		str(resident.get("life_stage", "")),
 		str(resident.get("job", "")),
@@ -258,7 +258,7 @@ func _render_resident_profile(index: int) -> void:
 		str(resident.get("work_state", "")),
 		str(resident.get("values", "")),
 		str(recent_memories)
-	]
+	])
 
 
 func show_population_panel() -> void:
