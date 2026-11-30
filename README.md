@@ -181,3 +181,8 @@ Inhabitants age during simulation time: one simulated year passes every 120 seco
 ## Automated Godot validation
 
 GitHub Actions now has a Godot 4.7 headless validation workflow. It imports the project and starts the main scene headlessly on pushes and pull requests. A successful source edit is not considered runtime-verified until this workflow completes successfully.
+
+
+## Performance audit
+
+Resident family-name lookups now use a single ID-to-name index rather than repeatedly scanning the full population. Social interactions use a 48-pixel spatial grid and only inspect neighboring cells, preserving the 48-pixel interaction radius while avoiding a full all-to-all distance check on every social update. These are source-level optimizations; their real frame-time impact still needs profiling on Android and PC.
