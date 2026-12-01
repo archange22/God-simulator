@@ -1,5 +1,10 @@
 # Lost World
 
+<p align="center">
+  <img src="assets/branding/lost-world-logo.svg" alt="Lost World logo" width="900">
+</p>
+
+
 A god-game and autonomous civilization simulator for Android and PC, built with Godot 4. The current repository contains a 2D pixel-art prototype. The target visual direction is **stylized 2.5D with an isometric camera**, built on an architecture that keeps the simulation independent from rendering and makes a later move to full 3D practical.
 
 > **Project status:** the 2.5D/3D-ready architecture and the advanced civilization systems described below are design targets, not claims that they are already implemented. Existing prototype features and limitations are documented separately.
