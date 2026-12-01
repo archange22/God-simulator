@@ -26,6 +26,7 @@ var family_id: String = ""
 var family_name: String = ""
 var parents: Array[int] = []
 var children: Array[int] = []
+var partner_id: int = -1
 var life_stage: String = "Adulte"
 var age_years: float = 24.0
 var job: String = "sans métier"
