@@ -1,4 +1,4 @@
-# God Simulator
+# Lost World
 
 A god-game and autonomous civilization simulator for Android and PC, built with Godot 4. The current repository contains a 2D pixel-art prototype. The target visual direction is **stylized 2.5D with an isometric camera**, built on an architecture that keeps the simulation independent from rendering and makes a later move to full 3D practical.
 
@@ -6,9 +6,221 @@ A god-game and autonomous civilization simulator for Android and PC, built with 
 
 ## Product vision
 
-God Simulator is intended to become a persistent, systemic world simulator inspired at a high level by civilization-building fantasy fiction, including *Nebula's Civilization*. It will use an original setting, original peoples, characters, cultures, events, mechanics and visual identity; it will not reproduce the webtoon or novel's plot or protected expression.
+Lost World is intended to become a persistent, systemic world simulator inspired at a high level by civilization-building fantasy fiction, including *Nebula's Civilization*. It will use an original setting, original peoples, characters, cultures, events, mechanics and visual identity; it will not reproduce the webtoon or novel's plot or protected expression.
 
 The player acts as a deity observing and influencing a world. Civilizations must continue to make decisions and change even when the player does nothing. The central goal is **emergent history**: events should arise from population, resources, geography, institutions, technology, leadership, culture and relationships rather than from a fixed campaign script.
+
+## Recommended team structure
+
+The recommended production team is **eight people including the project director**. This is a target team structure, not a claim that these roles are currently staffed. One person may cover more than one role during the prototype phase, but responsibilities and ownership should remain explicit.
+
+### 1. Project director and game designer — project owner
+
+**Mission:** own the product vision, scope, priorities and acceptance decisions.
+
+Responsibilities:
+- Maintain the game design document, feature priorities and milestone plan.
+- Define player-facing rules for divine intervention, world simulation, civilizations and progression.
+- Decide what belongs in the first playable release and reject features that do not support that goal.
+- Review prototypes and approve or request changes against written acceptance criteria.
+- Coordinate weekly planning, risk tracking and communication between disciplines.
+- Keep a decision log so major design choices are traceable.
+
+Deliverables:
+- Product vision and game design document.
+- Prioritized backlog with clear definitions of done.
+- Milestone plans and weekly build reviews.
+- Approved feature specifications and change decisions.
+
+The project director should not silently override technical constraints. Performance, feasibility and scope risks must be reviewed with the technical lead before a commitment is made.
+
+### 2. Lead Godot programmer and technical architect
+
+**Mission:** make the project technically coherent, maintainable and deployable on Android and PC.
+
+Responsibilities:
+- Audit the existing Godot project before refactoring; identify broken scenes, scripts, dependencies and configuration.
+- Define code conventions, folder structure, scene boundaries, autoload services and module interfaces.
+- Keep simulation logic independent from visual nodes and camera state.
+- Implement core gameplay integration, input routing, UI integration and platform-specific services.
+- Own save/load architecture, data migrations, error handling and build configuration.
+- Review code changes, resolve integration conflicts and maintain the main branch.
+- Establish automated checks for parsing, imports and headless startup.
+
+Deliverables:
+- Technical architecture document and module contracts.
+- Stable Godot project structure and reusable systems.
+- Versioned save/load pipeline and migration tests.
+- Automated CI validation and Android/PC export presets.
+- Performance budgets, profiling reports and release builds.
+
+Acceptance criteria:
+- A clean checkout imports and starts in the supported Godot version.
+- Core simulation can run without depending on rendered scene nodes.
+- Saves survive restart and supported schema upgrades.
+- CI catches script parse errors and startup failures before integration.
+
+### 3. Simulation, AI and systems programmer
+
+**Mission:** build the rules that make inhabitants and civilizations behave autonomously.
+
+Responsibilities:
+- Implement individual agents with needs, age, skills, traits, goals, memory and relationships.
+- Build households, births, aging, migration, mortality, genealogy, succession and dynasties.
+- Implement professions, workplace assignment, production, consumption, storage and local logistics.
+- Build decision-making for settlements and civilizations using goals, constraints, priorities and available information.
+- Implement technology as separate knowledge domains with prerequisites, discovery, diffusion, adoption and possible loss.
+- Add institutions, leadership, laws, factions, diplomacy, alliances and conflict as the simulation expands.
+- Create a causal event system: historical events must be explainable by simulation conditions, not arbitrary random triggers.
+- Add deterministic or reproducible tests using fixed world seeds.
+
+Deliverables:
+- Simulation modules with documented inputs, outputs and update cadence.
+- Agent and settlement decision systems.
+- Economy and technology models.
+- Historical event records with causes and consequences.
+- Automated simulation tests and long-duration stability reports.
+
+Acceptance criteria:
+- A test world can advance for many in-game years without invalid population, resource or family references.
+- Every resource gain and loss has a traceable cause.
+- Major historical events can be inspected with their triggering conditions.
+- Fixed seeds and test settings reproduce reported simulation bugs.
+
+### 4. Procedural world and environment programmer
+
+**Mission:** generate large, varied and playable worlds with coherent starting conditions.
+
+Responsibilities:
+- Design seeded generation for continents, coastlines, elevation, rivers, lakes, climate and biomes.
+- Generate resource deposits, fertile areas, hazards and settlement sites from terrain and climate rules.
+- Create civilization starting locations with meaningful geographic advantages and disadvantages.
+- Generate asymmetric starting conditions: population, infrastructure, institutions and separate technology-domain knowledge.
+- Ensure starting civilizations have viable resource access without making them identical.
+- Implement world regions, chunking, streaming and spatial queries for large maps.
+- Provide tools to inspect seeds, generation stages and balance statistics.
+
+Deliverables:
+- Seeded world generator and reproducible seed reports.
+- Terrain, climate, biome and resource distribution systems.
+- Starting-civilization generator and balance diagnostics.
+- Region/chunk data interface for rendering and simulation.
+
+Acceptance criteria:
+- The same seed produces the same world under the same generator version.
+- Generated starts are diverse but playable under defined balance constraints.
+- No starting civilization is unintentionally stranded without essential resources.
+- World generation does not require the renderer to be active.
+
+### 5. 3D environment artist
+
+**Mission:** create the world’s visual identity and readable 2.5D environments.
+
+Responsibilities:
+- Establish a consistent stylized art direction, scale guide, palette and material language.
+- Create terrain, water, vegetation, rocks, cliffs, roads and environmental props.
+- Model buildings and settlement modules for distinct peoples and cultures.
+- Prepare modular assets, collision proxies, LOD variants and mobile-friendly materials.
+- Work with the technical architect on import settings, batching, visibility and memory budgets.
+- Create environment variations for climates, biomes, eras and levels of development.
+
+Deliverables:
+- Art bible, color/material guide and asset naming conventions.
+- Modular environment and building asset library.
+- Optimized terrain, vegetation and prop sets.
+- Import-ready Godot scenes with documented scale and performance cost.
+
+Acceptance criteria:
+- Assets remain readable from the intended isometric camera.
+- A representative settlement meets agreed mobile memory and frame-time budgets.
+- Buildings and environment pieces can be reused and recombined without visual inconsistency.
+
+### 6. Character artist and animator
+
+**Mission:** make inhabitants, creatures and their activities visually understandable.
+
+Responsibilities:
+- Design original silhouettes and visual variation for peoples, professions, ages and social roles.
+- Model and rig characters using a consistent scale and animation skeleton where practical.
+- Create locomotion, idle, work, carrying, social interaction and other priority animation sets.
+- Create animals and other creatures if they are included in the approved milestone.
+- Produce animation states and transition guidance for gameplay programmers.
+- Optimize rigs, materials, textures and animation complexity for Android.
+
+Deliverables:
+- Character style guide and model sheets.
+- Reusable character rigs and animation libraries.
+- Profession-specific tools, clothing and visual identifiers.
+- Import-ready character scenes and animation-state documentation.
+
+Acceptance criteria:
+- Characters remain identifiable at normal gameplay zoom.
+- Work and movement animations communicate the current task.
+- Animation transitions do not cause obvious snapping or excessive mobile performance cost.
+
+### 7. UI/UX and gameplay designer
+
+**Mission:** make complex simulation systems understandable and controllable.
+
+Responsibilities:
+- Design HUD, menus, map controls, inspection panels and population/civilization screens.
+- Define clear information hierarchy for inhabitants, settlements, resources, technology and history.
+- Design touch-first Android interactions and equivalent mouse/keyboard workflows for PC.
+- Prototype camera navigation, selection, filtering, pause and simulation-speed controls.
+- Specify feedback for player actions, warnings, resource shortages and historical events.
+- Run usability tests and revise confusing flows with the project director.
+
+Deliverables:
+- Wireframes and interactive UI prototypes.
+- UI style guide, iconography and typography rules.
+- Screen specifications and interaction flows.
+- Accessibility and input behavior checklist.
+
+Acceptance criteria:
+- Core actions can be performed on a phone without precision tapping.
+- The player can inspect a settlement, find a resident and understand key status information without navigating unrelated menus.
+- Equivalent PC controls are documented and usable.
+- Important simulation changes are communicated without overwhelming the player.
+
+### 8. QA, compatibility and performance specialist
+
+**Mission:** verify that the game works reliably and meets its target-device budgets.
+
+Responsibilities:
+- Convert feature specifications into test cases and regression suites.
+- Test clean imports, startup, save/load, long simulations and edge cases.
+- Test on representative Android devices and desktop hardware.
+- Profile CPU, GPU, memory, loading, rendering and simulation update costs.
+- Reproduce bugs with project version, device details, steps and world seed.
+- Validate UI scaling, touch behavior, input focus, localization and accessibility basics.
+- Verify release candidates and maintain a known-issues list.
+
+Deliverables:
+- Test plans, regression reports and reproducible bug tickets.
+- Device compatibility matrix.
+- Profiling captures and optimization recommendations.
+- Release checklists and verified build reports.
+
+Acceptance criteria:
+- Every release candidate passes the agreed critical-path tests.
+- Performance reports include actual device and build details.
+- High-priority bugs have reproducible steps and a verified fix.
+- No feature is marked fully validated based only on static code inspection.
+
+### Team workflow and ownership
+
+- The lead programmer owns technical integration and protects the stability of the main branch.
+- Each specialist owns their deliverables and documents interfaces before parallel implementation.
+- Changes should be reviewed and tested before merging; avoid several people editing the same core files at once.
+- The project director owns product priorities; the technical lead owns architecture and technical release readiness.
+- QA tests completed work continuously rather than waiting until the end of production.
+- Use short milestones with playable builds and measurable acceptance criteria.
+
+### Staffing sequence
+
+Do not recruit all eight roles at once unless the budget and workload justify it. Start with the project director, lead Godot programmer, simulation programmer and a 3D environment artist. Add the procedural-world specialist when world generation becomes a production task, the character animator when the 2.5D vertical slice is stable, the UI/UX specialist as core screens are defined, and dedicated QA before the project expands to longer simulations and external builds.
+
+For a small team, some roles can be combined temporarily. Do not combine technical architecture and QA sign-off into an unchecked single-person process for release builds.
 
 ## Target visual direction: 2.5D, prepared for 3D
 
@@ -109,7 +321,7 @@ Knowledge may spread through trade, migration, education, diplomacy, conquest or
 
 ## Inspiration and originality
 
-The project takes broad thematic inspiration from fantasy civilization-building, including the premise of a deity guiding autonomous peoples. All storylines, characters, names, cultures, events, mechanics and assets developed for God Simulator should be original. Inspiration is not a request to copy a webtoon, novel, character, scene or exact plot.
+The project takes broad thematic inspiration from fantasy civilization-building, including the premise of a deity guiding autonomous peoples. All storylines, characters, names, cultures, events, mechanics and assets developed for Lost World should be original. Inspiration is not a request to copy a webtoon, novel, character, scene or exact plot.
 
 
 ## Current milestone — First continent and four peoples
@@ -156,7 +368,7 @@ Current scene features:
 The current implementation described below is an early 2D pixel-art prototype. It is not yet the target 2.5D renderer. The existing simulation and gameplay work should be audited before deciding which systems can be retained, adapted or replaced.
 
 
-God Simulator takes broad inspiration from fantasy civilization-building: a player acting as a distant deity, peoples with distinct cultures, faith as a resource, influential mortal leaders, and societies that develop through their own decisions. The setting, characters, names, events, mechanics and visual identity remain original; this project does not reproduce the webtoon.
+Lost World takes broad inspiration from fantasy civilization-building: a player acting as a distant deity, peoples with distinct cultures, faith as a resource, influential mortal leaders, and societies that develop through their own decisions. The setting, characters, names, events, mechanics and visual identity remain original; this project does not reproduce the webtoon.
 
 Planned systems:
 - Faith generated through belief and meaningful events
