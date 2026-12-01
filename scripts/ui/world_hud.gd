@@ -279,6 +279,10 @@ func _render_resident_profile(index: int) -> void:
 		str(resident.get("values", "")),
 		str(recent_memories)
 	])
+	population_profile_label.text += "\nGénération : %d | Né en année %d | Longévité estimée : %.0f ans" % [int(resident.get("generation", 1)), int(resident.get("birth_year", 1)), float(resident.get("lifespan_years", 0.0))]
+	var dynasty_role := str(resident.get("dynasty_role", ""))
+	if not dynasty_role.is_empty():
+		population_profile_label.text += "\nRôle familial : " + dynasty_role
 
 
 func show_population_panel() -> void:
@@ -330,7 +334,7 @@ func _render_population_village(index: int) -> void:
 	var population := int(village.get("population", 0))
 	var change := int(village.get("change", 0))
 	var change_text := "+" + str(change) if change > 0 else str(change)
-	population_summary_label.text = str(village.get("name", "Village")) + " — " + str(village.get("race", "")) + "\nPopulation : " + str(population) + " | Niveau : " + str(village.get("level", 1)) + " | Naissances : " + str(village.get("births", 0)) + " | Évolution : " + change_text
+	population_summary_label.text = str(village.get("name", "Village")) + " — " + str(village.get("race", "")) + "\nAnnée du monde : " + str(population_data.get("world_year", 1)) + " | Population : " + str(population) + " | Décès : " + str(village.get("deaths", 0)) + "\nNiveau : " + str(village.get("level", 1)) + " | Naissances : " + str(village.get("births", 0)) + " | Évolution : " + change_text
 
 	population_list.clear()
 	visible_resident_rows.clear()
@@ -369,7 +373,23 @@ func _render_population_village(index: int) -> void:
 	var profession_text := "Métiers :"
 	for job_name in professions.keys():
 		profession_text += "\n" + str(job_name) + " : " + str(professions[job_name])
-	population_family_label.text = family_text + "\n" + history_text + "\n" + profession_text
+	var dynasty_text := "DYNASTIES :"
+	for dynasty in population_data.get("dynasties", []):
+		if str(dynasty.get("village", "")) != str(village.get("name", "")):
+			continue
+		var dynasty_line := str(dynasty.get("family_name", "Maison inconnue"))
+		dynasty_line += " — génération " + str(dynasty.get("generation", 1))
+		dynasty_line += " — chef : " + str(dynasty.get("head", "Aucun"))
+		dynasty_line += " — héritier : " + str(dynasty.get("heir", "Non désigné"))
+		dynasty_line += " — vivants/défunts : " + str(dynasty.get("living_members", 0)) + "/" + str(dynasty.get("deceased_members", 0))
+		dynasty_line += " — " + str(dynasty.get("status", "Active"))
+		dynasty_text += "\n" + dynasty_line
+	var chronicle_text := "CHRONIQUE DES FAMILLES :"
+	for event in population_data.get("chronicle", []):
+		if str(event.get("village", "")) != str(village.get("name", "")):
+			continue
+		chronicle_text += "\nAn " + str(event.get("year", 1)) + " — " + str(event.get("title", "Événement"))
+	population_family_label.text = family_text + "\n" + dynasty_text + "\n" + history_text + "\n" + profession_text + "\n" + chronicle_text
 	_render_family_tree(str(village.get("name", "")))
 
 
@@ -380,7 +400,10 @@ func _render_family_tree(village_name: String) -> void:
 	var tree_root := family_tree.create_item()
 	var members_by_id: Dictionary = {}
 	var family_members: Dictionary = {}
-	for resident in population_data.get("residents", []):
+	var family_records: Array = []
+	family_records.append_array(population_data.get("residents", []))
+	family_records.append_array(population_data.get("deceased", []))
+	for resident in family_records:
 		if str(resident.get("village", "")) != village_name:
 			continue
 		var resident_id := int(resident.get("id", -1))
@@ -424,7 +447,11 @@ func _add_family_tree_branch(parent_item: TreeItem, resident_id: int, members_by
 	var resident: Dictionary = members_by_id[resident_id]
 	var tree_item := family_tree.create_item(parent_item)
 	var label := str(resident.get("name", "Habitant"))
-	label += " — %.1f ans — %s" % [float(resident.get("age_years", 0.0)), str(resident.get("life_stage", ""))]
+	if bool(resident.get("is_deceased", false)):
+		label += " — † décédé à %.1f ans (an %d)" % [float(resident.get("age_years", 0.0)), int(resident.get("death_year", 1))]
+	else:
+		label += " — %.1f ans — %s" % [float(resident.get("age_years", 0.0)), str(resident.get("life_stage", ""))]
+	label += " — génération %d" % int(resident.get("generation", 1))
 	var partner_name := str(resident.get("partner", ""))
 	if not partner_name.is_empty():
 		label += " — Marié(e) à " + partner_name
@@ -432,8 +459,12 @@ func _add_family_tree_branch(parent_item: TreeItem, resident_id: int, members_by
 	if not parent_names.is_empty():
 		label += " | parents : " + str(parent_names)
 	tree_item.set_text(0, label)
-	tree_item.set_metadata(0, resident_id)
-	tree_item.set_tooltip_text(0, "Sélectionner pour ouvrir la fiche de cet habitant")
+	if not bool(resident.get("is_deceased", false)):
+		tree_item.set_metadata(0, resident_id)
+		tree_item.set_tooltip_text(0, "Sélectionner pour ouvrir la fiche de cet habitant")
+	else:
+		tree_item.set_selectable(0, false)
+		tree_item.set_tooltip_text(0, "Ancêtre conservé dans la chronique familiale")
 	var child_ids: Array = resident.get("child_ids", [])
 	child_ids.sort()
 	for child_id_value in child_ids:
