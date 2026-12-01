@@ -28,6 +28,7 @@
 - `scripts/world/terrain_tile_atlas.gd`
 - `scripts/characters/pixel_art_atlas.gd`
 - `.github/workflows/godot-validation.yml`
+- Checked for `export_presets.cfg`; the file is absent from `main` (GitHub returned 404).
 
 This is a focused inspection of the main execution path, not yet a full inventory of every asset, scene, script, import, preset or dependency.
 
@@ -79,9 +80,9 @@ These systems share mutable inhabitant arrays, settlement dictionaries and econo
 
 **Severity: High — regression risk**
 
-The current workflow:
+The current workflow (updated during this audit):
 - imports the project with Godot 4.7 headlessly;
-- explicitly runs `--check-only` against `scripts/world/world.gd` only;
+- loops over every discovered `.gd` file and runs `--check-only`;
 - starts the main scene headlessly for a short smoke test;
 - scans logs for selected error patterns.
 
@@ -89,7 +90,15 @@ It does not explicitly parse every GDScript file, run a dedicated automated test
 
 **Action:** extend CI to validate every script and scene, add headless unit/integration tests, and add export checks once export presets are confirmed.
 
-### F-06 — HUD still contained old product branding
+### F-06 — No export presets are present
+
+**Severity: High — release-readiness blocker**
+
+The expected root file `export_presets.cfg` is absent from `main`. The project targets Android and PC in its product documentation, but this repository snapshot does not contain saved Godot export presets. This does not prove export is impossible, but reproducible one-click exports are not configured in the repository.
+
+**Action:** define supported Android and desktop targets, install matching export templates, create presets and verify actual builds before claiming distribution readiness.
+
+### F-07 — HUD still contained old product branding
 
 **Severity: Low — corrected**
 
@@ -97,9 +106,9 @@ The HUD draw routine displayed “GOD SIMULATOR” although the project and READ
 
 ## 4. Important limitations not yet verified
 
-- No Godot 4.7 executable was run in this audit session. Parsing, import, startup and runtime behavior are therefore **not independently verified here**.
+- No Godot 4.7 executable was run in this audit session. Parsing, import, startup and runtime behavior are therefore **not independently verified here**. The expanded GitHub Actions workflow has been committed, but its result has not yet been observed.
 - No Android or desktop device performance measurement was performed.
-- The full repository file inventory and all scene/resource references have not yet been enumerated.
+- The full repository file inventory and all scene/resource references have not yet been enumerated. GitHub code search returned no indexed source results in this pass, so repository-wide searches for persistence, dynamic loading and project-wide dependencies could not be relied upon.
 - The files inspected in this pass do not establish a complete versioned save/load pipeline. This must be confirmed by a repository-wide inventory before implementation decisions are made.
 - No claim is made that all gameplay systems work correctly simply because their code exists.
 
