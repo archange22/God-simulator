@@ -366,6 +366,13 @@ func _handle_dynasty_succession(villagers: Array, deceased, surviving_partner) -
 
 	var descendants: Array = []
 	var minor_children: Array = []
+	var designated_heir_id := int(dynasty.get("heir_id", -1))
+	var designated_heir = _find_villager_by_id(villagers, designated_heir_id) if designated_heir_id >= 0 else null
+	if designated_heir != null:
+		if float(designated_heir.age_years) >= 18.0:
+			descendants.append(designated_heir)
+		else:
+			minor_children.append(designated_heir)
 	for child_id in deceased.children:
 		var child = _find_villager_by_id(villagers, int(child_id))
 		if child == null:
