@@ -1342,6 +1342,31 @@ func _draw_village_house(position: Vector2, house_color: Color, race: String, ho
 	if race == "Gobelin" and house_index % 2 == 0:
 		draw_rect(Rect2(position + Vector2(2, 6), Vector2(3, 2)), Color("#d9b26e"))
 
+	# A few inhabited human and orc homes have a small, animated hearth chimney.
+	# The effect is deterministic per house and uses only a handful of draw calls.
+	if (race == "Humain" or race == "Orc") and house_index % 2 == 0:
+		var chimney_position := position + Vector2(15.0, -6.0)
+		if race == "Orc":
+			chimney_position.y -= 4.0
+		draw_rect(Rect2(chimney_position, Vector2(5.0, 7.0)), Color("#695747"))
+		draw_rect(Rect2(chimney_position + Vector2(0.0, 0.0), Vector2(5.0, 2.0)), Color("#473d36"))
+		_draw_chimney_smoke(chimney_position + Vector2(2.0, -2.0), house_index)
+
+
+func _draw_chimney_smoke(origin: Vector2, house_index: int) -> void:
+	# Three staggered puffs rise and fade; no particles or per-frame state are allocated.
+	var cycle := fposmod(water_time + float(house_index) * 1.73, 3.6)
+	for puff_index in range(3):
+		var age := fposmod(cycle + float(puff_index) * 1.2, 3.6)
+		if age > 2.4:
+			continue
+		var drift := sin(age * 1.8 + float(house_index) * 0.65) * 1.8 + age * 1.2
+		var rise := age * 3.5
+		var alpha := 0.22 * (1.0 - age / 2.4)
+		var puff_size := 2.0 + floor(age)
+		var smoke_color := Color(0.78, 0.82, 0.79, alpha)
+		draw_rect(Rect2(origin + Vector2(drift, -rise), Vector2(puff_size, puff_size)), smoke_color)
+
 
 func _draw_resource_nodes() -> void:
 	var visible := _visible_world_rect(55.0)
