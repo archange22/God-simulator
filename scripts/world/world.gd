@@ -1104,12 +1104,16 @@ func _draw_settlements() -> void:
 		var race := str(settlement.get("race", "Humain"))
 		var house_color: Color = settlement["color"]
 		var count := int(settlement["houses"])
+		var family_houses: Array[Dictionary] = society.get_family_house_data(villagers, str(settlement.get("name", "")))
 		_draw_village_ground(center, race, house_color)
 		_draw_village_path(center, count, race)
 		for house_index in range(count):
 			var angle := TAU * float(house_index) / 6.0
 			var offset := Vector2(cos(angle) * 31.0, sin(angle) * 23.0)
-			_draw_village_house(center + offset, house_color, race, house_index)
+			var family_data: Dictionary = {}
+			if not family_houses.is_empty():
+				family_data = family_houses[house_index % family_houses.size()]
+			_draw_village_house(center + offset, house_color, race, house_index, family_data)
 		for building_value in settlement.get("buildings", []):
 			var building_type := str(building_value)
 			var building_position := _get_building_anchor(settlement, building_type)
@@ -1280,7 +1284,7 @@ func _draw_village_path(center: Vector2, house_count: int, race: String) -> void
 		draw_line(center + Vector2(0, 18), end_point, path_color, 5.0)
 
 
-func _draw_village_house(position: Vector2, house_color: Color, race: String, house_index: int) -> void:
+func _draw_village_house(position: Vector2, house_color: Color, race: String, house_index: int, family_data: Dictionary = {}) -> void:
 	var width := 19.0
 	var height := 14.0
 	var wall := Color("#ead8b5")
@@ -1352,6 +1356,44 @@ func _draw_village_house(position: Vector2, house_color: Color, race: String, ho
 		draw_rect(Rect2(chimney_position, Vector2(5.0, 7.0)), Color("#695747"))
 		draw_rect(Rect2(chimney_position + Vector2(0.0, 0.0), Vector2(5.0, 2.0)), Color("#473d36"))
 		_draw_chimney_smoke(chimney_position + Vector2(2.0, -2.0), house_index)
+	_draw_family_house_details(position, family_data)
+
+
+func _draw_family_house_details(position: Vector2, family_data: Dictionary) -> void:
+	if family_data.is_empty():
+		return
+	var family_id := str(family_data.get("family_id", ""))
+	var living_members := int(family_data.get("living_members", 0))
+	var generation := int(family_data.get("generation", 1))
+	var hue := float(posmod(family_id.hash(), 360)) / 360.0
+	var crest_color := Color.from_hsv(hue, 0.48, 0.92)
+	# Each lineage receives a persistent roof pennant, making family homes readable.
+	draw_line(position + Vector2(10.0, -7.0), position + Vector2(10.0, -18.0), Color("#4c4738"), 1.5)
+	var pennant := PackedVector2Array([
+		position + Vector2(10.0, -18.0),
+		position + Vector2(18.0, -16.0),
+		position + Vector2(10.0, -12.0)
+	])
+	draw_colored_polygon(pennant, crest_color)
+	if generation >= 3:
+		draw_line(position + Vector2(7.0, -2.0), position + Vector2(13.0, -2.0), Color("#e6c66f"), 1.5)
+	if living_members >= 3:
+		# A growing household adds a small side room to its original home.
+		draw_rect(Rect2(position + Vector2(17.0, 8.0), Vector2(7.0, 7.0)), Color("#b7a17c"))
+		draw_rect(Rect2(position + Vector2(16.0, 6.0), Vector2(9.0, 3.0)), crest_color.darkened(0.2))
+	if living_members >= 5 or generation >= 4:
+		# Older or larger houses gain a raised attic and a second family window.
+		draw_rect(Rect2(position + Vector2(5.0, -1.0), Vector2(8.0, 5.0)), Color("#d6c29b"))
+		draw_rect(Rect2(position + Vector2(7.0, 0.0), Vector2(4.0, 3.0)), crest_color)
+	if generation >= 7:
+		var dynasty_crown := PackedVector2Array([
+			position + Vector2(5.0, -20.0),
+			position + Vector2(7.0, -24.0),
+			position + Vector2(10.0, -21.0),
+			position + Vector2(13.0, -24.0),
+			position + Vector2(16.0, -20.0)
+		])
+		draw_colored_polygon(dynasty_crown, Color("#e9c86e"))
 
 
 func _draw_chimney_smoke(origin: Vector2, house_index: int) -> void:
