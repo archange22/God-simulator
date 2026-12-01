@@ -28,8 +28,21 @@ jobs:
       - name: Import project and load editor
         run: godot --headless --path . --editor --quit 2>&1 | tee godot-editor.log
 
-      - name: Parse GDScript
-        run: godot --headless --path . --check-only --script res://scripts/world/world.gd 2>&1 | tee gdscript-check.log
+      - name: Parse every GDScript file
+        shell: bash
+        run: |
+          set -o pipefail
+          : > gdscript-check.log
+          mapfile -d '' scripts < <(find . -type f -name '*.gd' -not -path './.godot/*' -print0 | sort -z)
+          if [ "${#scripts[@]}" -eq 0 ]; then
+            echo "No GDScript files found."
+            exit 1
+          fi
+          for script in "${scripts[@]}"; do
+            resource_path="res://${script#./}"
+            echo "Checking ${resource_path}"
+            godot --headless --path . --check-only --script "${resource_path}" 2>&1 | tee -a gdscript-check.log
+          done
 
       - name: Run main scene smoke test
         run: godot --headless --verbose --path . --quit-after 30 2>&1 | tee runtime-smoke.log
