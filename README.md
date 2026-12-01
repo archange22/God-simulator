@@ -1,6 +1,116 @@
 # God Simulator
 
-Pixel-art 2D god simulation for Android and PC, built with Godot 4.
+A god-game and autonomous civilization simulator for Android and PC, built with Godot 4. The current repository contains a 2D pixel-art prototype. The target visual direction is **stylized 2.5D with an isometric camera**, built on an architecture that keeps the simulation independent from rendering and makes a later move to full 3D practical.
+
+> **Project status:** the 2.5D/3D-ready architecture and the advanced civilization systems described below are design targets, not claims that they are already implemented. Existing prototype features and limitations are documented separately.
+
+## Product vision
+
+God Simulator is intended to become a persistent, systemic world simulator inspired at a high level by civilization-building fantasy fiction, including *Nebula's Civilization*. It will use an original setting, original peoples, characters, cultures, events, mechanics and visual identity; it will not reproduce the webtoon or novel's plot or protected expression.
+
+The player acts as a deity observing and influencing a world. Civilizations must continue to make decisions and change even when the player does nothing. The central goal is **emergent history**: events should arise from population, resources, geography, institutions, technology, leadership, culture and relationships rather than from a fixed campaign script.
+
+## Target visual direction: 2.5D, prepared for 3D
+
+The intended presentation is a stylized 3D world viewed primarily through an orthographic/isometric camera. The 2.5D presentation is a camera and gameplay choice, not a separate simulation model.
+
+Target features:
+- 3D terrain, elevation, water, vegetation, buildings and characters.
+- Isometric camera by default, with controlled zoom and optional rotation where appropriate.
+- Readable silhouettes, clear settlement layouts and a consistent stylized art direction.
+- Animated inhabitants, work activities, environmental effects, seasons and weather.
+- Mobile-conscious lighting, shadows, materials, visibility culling and level-of-detail.
+- Android touch controls and PC mouse/keyboard controls.
+
+### Rendering and simulation separation
+
+The simulation must not depend on Node3D, Sprite2D, camera position, animation state or other presentation details. Simulation entities should be represented by stable IDs and data; renderers should observe that data and display it.
+
+Planned boundaries:
+- **Simulation layer:** inhabitants, families, settlements, resources, production, diplomacy, technology, culture, faith, events and world time.
+- **World data layer:** coordinates, terrain cells, regions, resource deposits, ownership and persistent identifiers.
+- **Presentation layer:** interchangeable 2.5D/3D scene representation, models, materials, animations, particles, lighting and camera.
+- **Input/UI layer:** platform-independent gameplay commands, HUD, inspection panels and accessibility settings.
+- **Persistence layer:** versioned saves, deterministic world seed, simulation state and historical records.
+
+This separation should allow a future full-3D renderer to reuse the same world and simulation data. It will not make a visual upgrade free: models, animation, camera behavior, controls, lighting, UI and performance budgets will still need dedicated work.
+
+## Procedural world and asymmetric civilization starts
+
+Each new game is intended to generate a distinct world from a recorded seed. Generation should cover continents, coastlines, elevation, climate, biomes, rivers, lakes, resources, habitable regions and starting locations.
+
+Civilizations must not all begin at the same development level. Their starting conditions should be independently generated within balanced rules, including:
+- Development stage and institutional complexity.
+- Technology knowledge by domain, not just one global technology level.
+- Population size, age distribution, family structure and settlement pattern.
+- Species/people, biological traits and cultural identity.
+- Available resources, geography, climate and environmental pressures.
+- Economy, production specializations and infrastructure.
+- Government, leadership, traditions, beliefs and social organization.
+- Relationships, knowledge of neighbors and historical background.
+
+A civilization may be technologically advanced in one field and weak in another. For example, strong metallurgy does not automatically imply advanced agriculture, medicine, navigation, administration or magic. Starting advantages must have trade-offs and remain grounded in the generated world.
+
+## Autonomous civilizations and emergent history
+
+Civilizations should continue to function without direct player intervention. Their development should result from connected simulation systems rather than arbitrary level-ups.
+
+Planned interacting systems:
+- Demography: births, aging, migration, mortality, households and population structure.
+- Society: professions, skills, education, social status, influential individuals and institutions.
+- Economy: resource extraction, storage, production chains, consumption, transport, trade and scarcity.
+- Technology: prerequisites, experimentation, discovery, diffusion, adaptation, stagnation and loss of knowledge.
+- Politics: leadership, succession, laws, factions, diplomacy, alliances, disputes and state formation.
+- Culture and faith: language/cultural change, traditions, beliefs, religious institutions and schisms.
+- Environment: climate, seasons, disasters, ecosystem pressure and resource regeneration.
+- Conflict and cooperation: competition, negotiation, migration, exchange and their long-term consequences.
+- Historical memory: dated events, notable people, dynasties, settlements, states and the rise or decline of civilizations.
+
+The event system should evaluate the actual simulation state and create plausible consequences. Randomness may introduce uncertainty, but events must be constrained by causes, context and world rules. The objective is unpredictability with coherence, not a stream of unrelated random incidents.
+
+## Technology and development model
+
+Do not use a single linear technology ladder as the sole measure of progress. Track knowledge in separate domains (for example agriculture, construction, materials, metallurgy, medicine, transport, navigation, administration, mathematics and magic if enabled by the setting). Technologies should have prerequisites, local availability, costs, practical adoption and maintenance requirements.
+
+Knowledge may spread through trade, migration, education, diplomacy, conquest or contact. It may also remain inaccessible, become obsolete or be lost when institutions and specialists disappear. A discovered technology should not instantly transform every settlement: infrastructure, resources, skills and political choices determine adoption.
+
+## Scope and platform priorities
+
+- Platforms: Android and PC.
+- Engine: Godot 4; the repository currently targets Godot 4.7.
+- Offline-first; no paid API or always-online service is required for the core simulation.
+- Mobile performance and usability are first-class constraints, not a final optimization step.
+- Large worlds should use region/chunk streaming, visibility culling and simulation levels of detail.
+- Distant populations may use aggregated simulation while nearby or selected inhabitants receive detailed individual simulation.
+- Save data must be versioned and resilient to future schema changes.
+
+## Development principles
+
+1. Preserve working prototype systems unless an audit demonstrates that replacement is necessary.
+2. Separate implemented features, partially implemented features and planned features in documentation.
+3. Do not describe code as runtime-verified until it has been run in the target Godot version.
+4. Validate both desktop and real Android hardware; headless CI is necessary but does not replace visual or device testing.
+5. Build simulation depth before expanding visual complexity indiscriminately.
+6. Keep the 2.5D renderer replaceable and avoid coupling simulation rules to visual nodes.
+7. Prefer deterministic seeded generation and reproducible bug reports.
+8. Profile before optimizing and define measurable population, frame-time and memory targets.
+
+## Target roadmap
+
+1. Audit and stabilize the existing 2D prototype; record current technical debt and runtime status.
+2. Define stable simulation/world data contracts and versioned persistence.
+3. Build a small 2.5D vertical slice: terrain, one settlement, buildings, inhabitants, camera and mobile/desktop controls.
+4. Add procedural continent generation and asymmetric civilization starting conditions.
+5. Implement autonomous demographic, economic and technological simulation.
+6. Add culture, politics, diplomacy, faith and event-driven historical chronicle.
+7. Add multi-century persistence, dynasties, migration, state formation, decline and recovery.
+8. Expand visual content, animation, lighting, world streaming and performance.
+9. Evaluate a full-3D presentation using the same simulation and world data; do not promise a date until a validated 2.5D baseline exists.
+
+## Inspiration and originality
+
+The project takes broad thematic inspiration from fantasy civilization-building, including the premise of a deity guiding autonomous peoples. All storylines, characters, names, cultures, events, mechanics and assets developed for God Simulator should be original. Inspiration is not a request to copy a webtoon, novel, character, scene or exact plot.
+
 
 ## Current milestone — First continent and four peoples
 
@@ -41,7 +151,10 @@ Current scene features:
 - Generated looping ambience; no external audio files or network access required
 - Decorations generated once from a fixed seed
 
-## Design direction
+## Current prototype and design direction
+
+The current implementation described below is an early 2D pixel-art prototype. It is not yet the target 2.5D renderer. The existing simulation and gameplay work should be audited before deciding which systems can be retained, adapted or replaced.
+
 
 God Simulator takes broad inspiration from fantasy civilization-building: a player acting as a distant deity, peoples with distinct cultures, faith as a resource, influential mortal leaders, and societies that develop through their own decisions. The setting, characters, names, events, mechanics and visual identity remain original; this project does not reproduce the webtoon.
 
@@ -72,8 +185,9 @@ The main scene is `scenes/world/world.tscn`.
 - This repository contains source code, not a signed Android APK.
 - The pixel-art rendering and culling changes need a fresh Godot 4.7 run and real-device performance check. Integer scaling can add unused screen space on displays whose resolution is not an exact multiple of the logical viewport.
 
-## Development roadmap
+## Prototype feature roadmap (existing 2D branch)
 
+The following list records the earlier prototype sequence; it does not supersede the target roadmap above:
 1. Large continent, four regions, first inhabitants and village economies
 2. Staged construction sites with visible progress, scaffolding and material placement
 3. Deeper production chains, carts, inter-village logistics and resource balancing
