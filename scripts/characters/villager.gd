@@ -29,6 +29,9 @@ var children: Array[int] = []
 var partner_id: int = -1
 var life_stage: String = "Adulte"
 var age_years: float = 24.0
+var birth_year: int = 1
+var lifespan_years: float = 90.0
+var generation: int = 1
 var job: String = "sans métier"
 var house_color: Color = Color("#9b8055")
 var relationships: Dictionary = {}
@@ -76,6 +79,9 @@ func setup(data: Dictionary) -> void:
 	parents.assign(data.get("parents", []))
 	children.assign(data.get("children", []))
 	age_years = maxf(0.0, float(data.get("age_years", 18.0 + float(posmod(identifier * 7, 35)))))
+	birth_year = int(data.get("birth_year", 1 - int(floor(age_years))))
+	lifespan_years = maxf(age_years + 1.0, float(data.get("lifespan_years", _default_lifespan_for_race())))
+	generation = maxi(1, int(data.get("generation", 1)))
 	life_stage = str(data.get("life_stage", "Adulte"))
 	_remember("Je découvre ce continent.")
 
@@ -225,6 +231,22 @@ func advance(delta: float, bounds: Rect2, assignment: Dictionary) -> void:
 		var low := bounds.position + Vector2(3.0, 3.0)
 		var high := bounds.end - Vector2(3.0, 3.0)
 		position = Vector2(clampf(next_position.x, low.x, high.x), clampf(next_position.y, low.y, high.y))
+
+
+func _default_lifespan_for_race() -> float:
+	var minimum_age := 72
+	var lifespan_span := 25
+	match race:
+		"Elfe":
+			minimum_age = 110
+			lifespan_span = 45
+		"Orc":
+			minimum_age = 62
+			lifespan_span = 27
+		"Gobelin":
+			minimum_age = 54
+			lifespan_span = 23
+	return float(minimum_age + posmod(identifier * 19 + 7, lifespan_span))
 
 
 func _get_harvest_animation() -> String:
