@@ -191,3 +191,10 @@ Resident family-name lookups now use a single ID-to-name index rather than repea
 ## Interactive family tree
 
 The population register now includes a family tree for each settlement. Residents are grouped by recorded household; known parent-to-child links form successive generations. Selecting a person in the tree opens that resident's existing profile in the register. The tree uses resident IDs rather than names to keep links unambiguous, and disconnected records remain visible if a family link is incomplete. The founding population is still recorded as household members without invented parentage: historical ancestors are only shown when the simulation has actually recorded them. This feature still requires Godot 4.7 runtime and touch-device validation.
+
+
+## Couples, mariages et lignées familiales
+
+Les habitants fondateurs commencent dans des lignées distinctes. Deux adultes de même peuple et du même village peuvent former un couple lorsque leur relation réciproque devient suffisamment forte. Le système écarte les liens parent-enfant, les frères et sœurs connus et les écarts d'âge supérieurs à 18 ans. Le mariage relie les deux habitants, fusionne leurs lignées sous le nom de famille retenu et inscrit l'événement dans leurs souvenirs. Les naissances ne sont désormais possibles qu'au sein d'un couple adulte enregistré ; les enfants héritent de sa lignée et de son nom. Les fiches montrent également le conjoint et la fratrie connue.
+
+Cette simulation reste simplifiée : elle ne modélise pas le genre, les cérémonies, les inventaires individuels, la propriété privée, l'héritage des biens après décès ni la mortalité. Les ressources appartiennent actuellement aux stocks collectifs des villages ; un héritage matériel individuel n'est donc pas encore réalisable. Validation réelle sous Godot 4.7 et tests Android/PC toujours nécessaires.
