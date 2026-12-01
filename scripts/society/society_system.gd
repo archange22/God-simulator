@@ -71,9 +71,16 @@ var construction_timer: float = 0.0
 var development_timer: float = 0.0
 var construction_events: Array[String] = []
 var wedding_events: Array[Dictionary] = []
+var deceased_residents: Array[Dictionary] = []
+var dynasty_registry: Dictionary = {}
+var dynasty_chronicle: Array[Dictionary] = []
 var settlement_economies: Dictionary = {}
 var next_villager_identifier: int = 7
+var world_year: int = 1
+var world_year_progress: float = 0.0
+var migration_timer: float = 0.0
 const AGE_YEARS_PER_SIMULATION_SECOND := 1.0 / 120.0
+const MIGRATION_INTERVAL := 1200.0
 
 
 func create_settlements() -> Array[Dictionary]:
@@ -112,6 +119,12 @@ func _create_settlement(identifier: String, race: String, settlement_name: Strin
 
 
 func assign_society(villagers: Array) -> void:
+	world_year = 1
+	world_year_progress = 0.0
+	migration_timer = 0.0
+	deceased_residents.clear()
+	dynasty_registry.clear()
+	dynasty_chronicle.clear()
 	for villager in villagers:
 		var culture: Dictionary = RACE_CULTURES.get(villager.race, RACE_CULTURES["Humain"])
 		villager.culture_name = str(culture["people_name"])
@@ -139,6 +152,10 @@ func assign_society(villagers: Array) -> void:
 			member.children.clear()
 			member.partner_id = -1
 			member.life_stage = "Adulte"
+			member.generation = 1
+			member.birth_year = world_year - int(floor(member.age_years))
+			member.lifespan_years = _lifespan_for_race(str(member.race), int(member.identifier))
+			dynasty_registry[member.family_id] = _create_dynasty_record(member)
 
 	next_villager_identifier = 7
 	for villager in villagers:
@@ -166,17 +183,427 @@ func _life_stage_for_age(age_years: float) -> String:
 	return "Aîné"
 
 
+func _lifespan_for_race(race: String, identifier: int) -> float:
+	var minimum_age := 72
+	var lifespan_span := 25
+	match race:
+		"Elfe":
+			minimum_age = 110
+			lifespan_span = 45
+		"Orc":
+			minimum_age = 62
+			lifespan_span = 27
+		"Gobelin":
+			minimum_age = 54
+			lifespan_span = 23
+	return float(minimum_age + posmod(identifier * 19 + 7, lifespan_span))
+
+
+func _create_dynasty_record(founder) -> Dictionary:
+	return {
+		"family_id": str(founder.family_id),
+		"family_name": str(founder.family_name),
+		"village": str(founder.settlement_name),
+		"race": str(founder.race),
+		"founder_ids": [int(founder.identifier)],
+		"current_head_id": int(founder.identifier),
+		"heir_id": -1,
+		"regent_id": -1,
+		"generation": maxi(1, int(founder.generation)),
+		"founded_year": world_year,
+		"births": 0,
+		"deaths": 0,
+		"successions": 0,
+		"marriages": 0,
+		"status": "Active"
+	}
+
+
+func _register_dynasty_event(event_type: String, title: String, description: String, family_id: String, village_name: String, resident_id: int = -1) -> void:
+	dynasty_chronicle.append({
+		"year": world_year,
+		"type": event_type,
+		"title": title,
+		"description": description,
+		"family_id": family_id,
+		"village": village_name,
+		"resident_id": resident_id
+	})
+
+
+func get_family_house_data(villagers: Array, settlement_name: String) -> Array[Dictionary]:
+	var grouped: Dictionary = {}
+	for villager in villagers:
+		if str(villager.settlement_name) != settlement_name:
+			continue
+		var family_id := str(villager.family_id)
+		if family_id.is_empty():
+			continue
+		if not grouped.has(family_id):
+			grouped[family_id] = {
+				"family_id": family_id,
+				"family_name": str(villager.family_name),
+				"living_members": 0,
+				"generation": 1
+			}
+		var entry: Dictionary = grouped[family_id]
+		entry["living_members"] = int(entry.get("living_members", 0)) + 1
+		entry["generation"] = maxi(int(entry.get("generation", 1)), int(villager.generation))
+		grouped[family_id] = entry
+	for deceased in deceased_residents:
+		if str(deceased.get("village", "")) != settlement_name:
+			continue
+		var family_id := str(deceased.get("family_id", ""))
+		if family_id.is_empty():
+			continue
+		if not grouped.has(family_id):
+			grouped[family_id] = {
+				"family_id": family_id,
+				"family_name": str(deceased.get("family", "Maison inconnue")),
+				"living_members": 0,
+				"generation": 1
+			}
+		var entry: Dictionary = grouped[family_id]
+		entry["generation"] = maxi(int(entry.get("generation", 1)), int(deceased.get("generation", 1)))
+		grouped[family_id] = entry
+	for family_id_value in dynasty_registry.keys():
+		var family_id := str(family_id_value)
+		var dynasty: Dictionary = dynasty_registry[family_id]
+		if str(dynasty.get("village", "")) != settlement_name or grouped.has(family_id):
+			continue
+		grouped[family_id] = {
+			"family_id": family_id,
+			"family_name": str(dynasty.get("family_name", "Maison inconnue")),
+			"living_members": 0,
+			"generation": int(dynasty.get("generation", 1))
+		}
+	var rows: Array[Dictionary] = []
+	for family_id in grouped.keys():
+		rows.append(grouped[family_id])
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a.get("living_members", 0)) == int(b.get("living_members", 0)):
+			return str(a.get("family_name", "")) < str(b.get("family_name", ""))
+		return int(a.get("living_members", 0)) > int(b.get("living_members", 0))
+	)
+	return rows
+
+
+func _record_resident_death(villagers: Array, resident_index: int) -> void:
+	var deceased = villagers[resident_index]
+	var deceased_id := int(deceased.identifier)
+	var family_id := str(deceased.family_id)
+	var partner_id := int(deceased.partner_id)
+	var partner = _find_villager_by_id(villagers, partner_id) if partner_id >= 0 else null
+	var deceased_record := {
+		"id": deceased_id,
+		"name": str(deceased.display_name),
+		"race": str(deceased.race),
+		"job": str(deceased.job),
+		"village": str(deceased.settlement_name),
+		"family": str(deceased.family_name),
+		"family_id": family_id,
+		"life_stage": "Défunt",
+		"age_years": float(deceased.age_years),
+		"birth_year": int(deceased.birth_year),
+		"death_year": world_year,
+		"lifespan_years": float(deceased.lifespan_years),
+		"generation": int(deceased.generation),
+		"is_deceased": true,
+		"parent_ids": deceased.parents.duplicate(),
+		"child_ids": deceased.children.duplicate(),
+		"partner_id": partner_id,
+		"memories": deceased.memories.duplicate()
+	}
+	deceased_residents.append(deceased_record)
+	if dynasty_registry.has(family_id):
+		var dynasty: Dictionary = dynasty_registry[family_id]
+		dynasty["deaths"] = int(dynasty.get("deaths", 0)) + 1
+		dynasty_registry[family_id] = dynasty
+	_register_dynasty_event(
+		"Décès",
+		"Décès de " + str(deceased.display_name),
+		str(deceased.display_name) + " est décédé à " + str(snappedf(float(deceased.age_years), 0.1)) + " ans.",
+		family_id,
+		str(deceased.settlement_name),
+		deceased_id
+	)
+	_handle_dynasty_succession(villagers, deceased, partner)
+	for resident in villagers:
+		if int(resident.identifier) == deceased_id:
+			continue
+		resident.relationships.erase(deceased_id)
+		resident.rivalries.erase(deceased_id)
+		if int(resident.partner_id) == deceased_id:
+			resident.partner_id = -1
+			resident._remember(str(deceased.display_name) + " n'est plus mon conjoint.")
+	villagers.remove_at(resident_index)
+
+
+func _handle_dynasty_succession(villagers: Array, deceased, surviving_partner) -> void:
+	var family_id := str(deceased.family_id)
+	if not dynasty_registry.has(family_id):
+		return
+	var dynasty: Dictionary = dynasty_registry[family_id]
+	dynasty["deaths"] = int(dynasty.get("deaths", 0))
+	if int(dynasty.get("current_head_id", -1)) != int(deceased.identifier):
+		if int(dynasty.get("heir_id", -1)) == int(deceased.identifier):
+			dynasty["heir_id"] = -1
+			dynasty["status"] = "Héritier disparu"
+			dynasty_registry[family_id] = dynasty
+		return
+
+	var descendants: Array = []
+	var minor_children: Array = []
+	for child_id in deceased.children:
+		var child = _find_villager_by_id(villagers, int(child_id))
+		if child == null:
+			continue
+		if float(child.age_years) >= 18.0:
+			descendants.append(child)
+		else:
+			minor_children.append(child)
+	for candidate in villagers:
+		if str(candidate.family_id) != family_id or int(candidate.generation) <= int(deceased.generation):
+			continue
+		if float(candidate.age_years) >= 18.0 and not descendants.has(candidate):
+			descendants.append(candidate)
+	descendants.sort_custom(func(a, b):
+		if int(a.generation) == int(b.generation):
+			return int(a.birth_year) < int(b.birth_year)
+		return int(a.generation) < int(b.generation)
+	)
+	if not descendants.is_empty():
+		var successor = descendants[0]
+		_set_dynasty_successor(dynasty, successor, family_id, "Héritage direct")
+		return
+
+	minor_children.sort_custom(func(a, b): return int(a.birth_year) < int(b.birth_year))
+	if not minor_children.is_empty():
+		var minor_heir = minor_children[0]
+		dynasty["heir_id"] = int(minor_heir.identifier)
+		if surviving_partner != null:
+			dynasty["current_head_id"] = int(surviving_partner.identifier)
+			dynasty["regent_id"] = int(surviving_partner.identifier)
+			dynasty["status"] = "Régence"
+			dynasty_registry[family_id] = dynasty
+			_register_dynasty_event(
+				"Régence",
+				"Régence de " + str(surviving_partner.display_name),
+				str(surviving_partner.display_name) + " protège la succession de " + str(minor_heir.display_name) + ".",
+				family_id,
+				str(deceased.settlement_name),
+				int(surviving_partner.identifier)
+			)
+		else:
+			dynasty["current_head_id"] = -1
+			dynasty["regent_id"] = -1
+			dynasty["status"] = "Succession en attente"
+			dynasty_registry[family_id] = dynasty
+			_register_dynasty_event(
+				"Succession en attente",
+				"Héritier mineur : " + str(minor_heir.display_name),
+				"La lignée attend que " + str(minor_heir.display_name) + " atteigne l'âge adulte.",
+				family_id,
+				str(deceased.settlement_name),
+				int(minor_heir.identifier)
+			)
+		return
+
+	if surviving_partner != null:
+		_set_dynasty_successor(dynasty, surviving_partner, family_id, "Succession du conjoint")
+		return
+
+	var other_relatives: Array = []
+	for candidate in villagers:
+		if str(candidate.family_id) == family_id and float(candidate.age_years) >= 18.0:
+			other_relatives.append(candidate)
+	other_relatives.sort_custom(func(a, b):
+		if int(a.generation) == int(b.generation):
+			return int(a.birth_year) < int(b.birth_year)
+		return int(a.generation) < int(b.generation)
+	)
+	if not other_relatives.is_empty():
+		_set_dynasty_successor(dynasty, other_relatives[0], family_id, "Succession collatérale")
+	else:
+		dynasty["current_head_id"] = -1
+		dynasty["heir_id"] = -1
+		dynasty["regent_id"] = -1
+		dynasty["status"] = "Sans héritier vivant"
+		dynasty_registry[family_id] = dynasty
+		_register_dynasty_event(
+			"Extinction",
+			"Fin de la lignée " + str(dynasty.get("family_name", family_id)),
+			"Aucun héritier vivant n'a pu reprendre la tête de cette maison.",
+			family_id,
+			str(deceased.settlement_name)
+		)
+
+
+func _set_dynasty_successor(dynasty: Dictionary, successor, family_id: String, reason: String) -> void:
+	dynasty["current_head_id"] = int(successor.identifier)
+	dynasty["heir_id"] = -1
+	dynasty["regent_id"] = -1
+	dynasty["successions"] = int(dynasty.get("successions", 0)) + 1
+	dynasty["status"] = "Active"
+	dynasty_registry[family_id] = dynasty
+	_register_dynasty_event(
+		"Succession",
+		str(successor.display_name) + " devient chef de " + str(dynasty.get("family_name", family_id)),
+		reason + " : la direction de la maison est transmise à " + str(successor.display_name) + ".",
+		family_id,
+		str(successor.settlement_name),
+		int(successor.identifier)
+	)
+
+
+func _resolve_pending_dynasty_successions(villagers: Array) -> void:
+	for family_id_value in dynasty_registry.keys():
+		var family_id := str(family_id_value)
+		var dynasty: Dictionary = dynasty_registry[family_id]
+		var heir_id := int(dynasty.get("heir_id", -1))
+		if heir_id < 0 or (int(dynasty.get("regent_id", -1)) < 0 and int(dynasty.get("current_head_id", -1)) >= 0):
+			continue
+		var heir = _find_villager_by_id(villagers, heir_id)
+		if heir == null:
+			continue
+		if float(heir.age_years) < 18.0:
+			continue
+		dynasty["current_head_id"] = heir_id
+		dynasty["heir_id"] = -1
+		dynasty["regent_id"] = -1
+		dynasty["successions"] = int(dynasty.get("successions", 0)) + 1
+		dynasty["status"] = "Active"
+		dynasty_registry[family_id] = dynasty
+		_register_dynasty_event(
+			"Majorité",
+			str(heir.display_name) + " prend la tête de sa maison",
+			str(heir.display_name) + " atteint l'âge adulte et exerce désormais la succession.",
+			family_id,
+			str(heir.settlement_name),
+			heir_id
+		)
+
+
+func _merge_family_lineages(villagers: Array, first, second, target_family_id: String, target_family_name: String) -> void:
+	var old_first_id := str(first.family_id)
+	var old_second_id := str(second.family_id)
+	for resident in villagers:
+		if str(resident.family_id) == old_first_id or str(resident.family_id) == old_second_id:
+			resident.family_id = target_family_id
+			resident.family_name = target_family_name
+	for deceased in deceased_residents:
+		if str(deceased.get("family_id", "")) == old_first_id or str(deceased.get("family_id", "")) == old_second_id:
+			deceased["family_id"] = target_family_id
+			deceased["family"] = target_family_name
+	var first_record: Dictionary = dynasty_registry.get(old_first_id, _create_dynasty_record(first))
+	var second_record: Dictionary = dynasty_registry.get(old_second_id, _create_dynasty_record(second))
+	if old_first_id != old_second_id:
+		var first_head_id := int(first_record.get("current_head_id", -1))
+		var second_head_id := int(second_record.get("current_head_id", -1))
+		if _find_villager_by_id(villagers, first_head_id) == null and _find_villager_by_id(villagers, second_head_id) != null:
+			first_record["current_head_id"] = second_head_id
+		var founders: Array = first_record.get("founder_ids", [])
+		for founder_id in second_record.get("founder_ids", []):
+			if not founders.has(int(founder_id)):
+				founders.append(int(founder_id))
+		first_record["founder_ids"] = founders
+		first_record["generation"] = maxi(int(first_record.get("generation", 1)), int(second_record.get("generation", 1)))
+		first_record["births"] = int(first_record.get("births", 0)) + int(second_record.get("births", 0))
+		first_record["deaths"] = int(first_record.get("deaths", 0)) + int(second_record.get("deaths", 0))
+		first_record["successions"] = int(first_record.get("successions", 0)) + int(second_record.get("successions", 0))
+		first_record["marriages"] = int(first_record.get("marriages", 0)) + int(second_record.get("marriages", 0))
+		first_record["family_id"] = target_family_id
+		first_record["family_name"] = target_family_name
+		dynasty_registry.erase(old_first_id)
+		dynasty_registry.erase(old_second_id)
+		dynasty_registry[target_family_id] = first_record
+	var merged: Dictionary = dynasty_registry.get(target_family_id, first_record)
+	merged["marriages"] = int(merged.get("marriages", 0)) + 1
+	dynasty_registry[target_family_id] = merged
+	for event_index in range(dynasty_chronicle.size()):
+		var event: Dictionary = dynasty_chronicle[event_index]
+		if str(event.get("family_id", "")) == old_first_id or str(event.get("family_id", "")) == old_second_id:
+			event["family_id"] = target_family_id
+			dynasty_chronicle[event_index] = event
+	_register_dynasty_event(
+		"Mariage",
+		"Union de " + str(first.display_name) + " et " + str(second.display_name),
+		"Deux foyers unissent leurs lignées sous le nom " + target_family_name + ".",
+		target_family_id,
+		str(first.settlement_name),
+		int(first.identifier)
+	)
+
+
+func _advance_migrations(villagers: Array, settlements: Array[Dictionary]) -> Array[Dictionary]:
+	var arrivals: Array[Dictionary] = []
+	for settlement in settlements:
+		var settlement_name := str(settlement.get("name", ""))
+		var population := 0
+		for villager in villagers:
+			if str(villager.settlement_name) == settlement_name:
+				population += 1
+		var capacity := int(settlement.get("houses", 1)) * 2
+		var stock: Dictionary = settlement_economies.get(settlement_name, {})
+		var required_food := maxf(4.0, float(population + 1) * 2.0)
+		if population >= capacity or float(stock.get("food", 0.0)) < required_food:
+			continue
+		var migrant := _make_resident_data(settlement, population, [], "", "", 1)
+		var identifier := int(migrant.get("id", -1))
+		var family_id := "lineage-" + settlement_name.to_lower().replace(" ", "-") + "-migrant-" + str(identifier)
+		var family_name := "Maison " + str(migrant.get("name", "Nouvel arrivant"))
+		migrant["family_id"] = family_id
+		migrant["family_name"] = family_name
+		var age := 20.0 + float(posmod(identifier * 7, 20))
+		migrant["age_years"] = age
+		migrant["birth_year"] = world_year - int(floor(age))
+		migrant["lifespan_years"] = _lifespan_for_race(str(settlement.get("race", "Humain")), identifier)
+		migrant["life_stage"] = "Adulte"
+		stock["food"] = maxf(0.0, float(stock.get("food", 0.0)) - 2.0)
+		settlement_economies[settlement_name] = stock
+		arrivals.append(migrant)
+		_register_dynasty_event(
+			"Migration",
+			str(migrant.get("name", "Un nouvel arrivant")) + " rejoint " + settlement_name,
+			"Une nouvelle famille s'installe et ouvre une lignée indépendante.",
+			family_id,
+			settlement_name,
+			identifier
+		)
+	return arrivals
+
+
 func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> Dictionary:
 	var village_rows: Array[Dictionary] = []
 	var resident_rows: Array[Dictionary] = []
+	var deceased_rows: Array[Dictionary] = []
 	var resident_names_by_id: Dictionary = {}
 	var children_by_parent: Dictionary = {}
+	for deceased in deceased_residents:
+		resident_names_by_id[int(deceased.get("id", -1))] = str(deceased.get("name", ""))
 	for villager in villagers:
 		resident_names_by_id[int(villager.identifier)] = str(villager.display_name)
 		for parent_id in villager.parents:
 			if not children_by_parent.has(int(parent_id)):
 				children_by_parent[int(parent_id)] = []
 			children_by_parent[int(parent_id)].append(int(villager.identifier))
+
+	for deceased in deceased_residents:
+		var deceased_row: Dictionary = deceased.duplicate(true)
+		var parent_names: Array[String] = []
+		for parent_id in deceased_row.get("parent_ids", []):
+			if resident_names_by_id.has(int(parent_id)):
+				parent_names.append(str(resident_names_by_id[int(parent_id)]))
+		var child_names: Array[String] = []
+		for child_id in deceased_row.get("child_ids", []):
+			if resident_names_by_id.has(int(child_id)):
+				child_names.append(str(resident_names_by_id[int(child_id)]))
+		deceased_row["parents"] = parent_names
+		deceased_row["children"] = child_names
+		var spouse_name := str(resident_names_by_id.get(int(deceased_row.get("partner_id", -1)), ""))
+		deceased_row["partner"] = spouse_name
+		deceased_rows.append(deceased_row)
+
 	for settlement in settlements:
 		var village_name := str(settlement.get("name", ""))
 		var profession_counts: Dictionary = {}
@@ -209,44 +636,125 @@ func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> D
 					sibling_names.append(str(resident_names_by_id[int(sibling_id)]))
 			sibling_names.sort()
 			var partner_name := str(resident_names_by_id.get(int(villager.partner_id), "")) if villager.partner_id >= 0 else ""
-			var relationship_count := villager.relationships.size()
-			var rivalry_count := villager.rivalries.size()
+			var dynasty: Dictionary = dynasty_registry.get(str(villager.family_id), {})
+			var dynasty_role := ""
+			if int(dynasty.get("current_head_id", -1)) == int(villager.identifier):
+				dynasty_role = "Chef de dynastie"
+			elif int(dynasty.get("regent_id", -1)) == int(villager.identifier):
+				dynasty_role = "Régent"
+			elif int(dynasty.get("heir_id", -1)) == int(villager.identifier):
+				dynasty_role = "Héritier"
 			resident_rows.append({
 				"id": int(villager.identifier),
-				"name": str(villager.display_name), "race": str(villager.race),
-					"job": job_name, "village": village_name,
-					"family": family_label, "family_id": str(villager.family_id),
-					"life_stage": str(villager.life_stage),
-					"age_years": float(villager.age_years),
-					"parent_ids": villager.parents.duplicate(),
-					"child_ids": villager.children.duplicate(),
-					"partner_id": int(villager.partner_id),
-					"partner": partner_name,
-					"siblings": sibling_names,
-					"parents": parent_names, "children": child_names,
-					"current_goal": str(villager.current_goal),
-					"work_state": str(villager.work_state),
-					"hunger": float(villager.hunger), "tiredness": float(villager.tiredness),
-					"curiosity": float(villager.curiosity),
-					"sociability": float(villager.sociability),
-					"courage": float(villager.courage),
-					"culture": str(villager.culture_name),
-					"values": str(villager.cultural_values),
-					"relationship_count": relationship_count,
-					"rivalry_count": rivalry_count,
-					"memories": villager.memories.duplicate()
+				"name": str(villager.display_name),
+				"race": str(villager.race),
+				"job": job_name,
+				"village": village_name,
+				"family": family_label,
+				"family_id": str(villager.family_id),
+				"life_stage": str(villager.life_stage),
+				"age_years": float(villager.age_years),
+				"birth_year": int(villager.birth_year),
+				"lifespan_years": float(villager.lifespan_years),
+				"generation": int(villager.generation),
+				"is_deceased": false,
+				"dynasty_role": dynasty_role,
+				"parent_ids": villager.parents.duplicate(),
+				"child_ids": villager.children.duplicate(),
+				"partner_id": int(villager.partner_id),
+				"partner": partner_name,
+				"siblings": sibling_names,
+				"parents": parent_names,
+				"children": child_names,
+				"current_goal": str(villager.current_goal),
+				"work_state": str(villager.work_state),
+				"hunger": float(villager.hunger),
+				"tiredness": float(villager.tiredness),
+				"curiosity": float(villager.curiosity),
+				"sociability": float(villager.sociability),
+				"courage": float(villager.courage),
+				"culture": str(villager.culture_name),
+				"values": str(villager.cultural_values),
+				"relationship_count": villager.relationships.size(),
+				"rivalry_count": villager.rivalries.size(),
+				"memories": villager.memories.duplicate()
 			})
 		var initial_population := int(settlement.get("starting_population", population))
+		var village_deaths := 0
+		var village_dynasties := 0
+		for deceased in deceased_residents:
+			if str(deceased.get("village", "")) == village_name:
+				village_deaths += 1
+		for dynasty_value in dynasty_registry.values():
+			var dynasty_record: Dictionary = dynasty_value
+			if str(dynasty_record.get("village", "")) == village_name:
+				village_dynasties += 1
 		village_rows.append({
-			"name": village_name, "race": str(settlement.get("race", "")),
-				"population": population, "level": int(settlement.get("level", 1)),
-				"births": int(settlement.get("birth_count", 0)),
-				"change": population - initial_population,
-				"professions": profession_counts, "families": family_counts,
-				"history": settlement.get("demographic_history", [])
+			"name": village_name,
+			"race": str(settlement.get("race", "")),
+			"population": population,
+			"level": int(settlement.get("level", 1)),
+			"births": int(settlement.get("birth_count", 0)),
+			"deaths": village_deaths,
+			"dynasties": village_dynasties,
+			"change": population - initial_population,
+			"professions": profession_counts,
+			"families": family_counts,
+			"history": settlement.get("demographic_history", [])
 		})
-	return {"villages": village_rows, "residents": resident_rows, "total_population": villagers.size()}
 
+	var dynasty_rows: Array[Dictionary] = []
+	for family_id_value in dynasty_registry.keys():
+		var family_id := str(family_id_value)
+		var dynasty: Dictionary = dynasty_registry[family_id]
+		var living_count := 0
+		var deceased_count := 0
+		for villager in villagers:
+			if str(villager.family_id) == family_id:
+				living_count += 1
+		for deceased in deceased_residents:
+			if str(deceased.get("family_id", "")) == family_id:
+				deceased_count += 1
+		var head_id := int(dynasty.get("current_head_id", -1))
+		var heir_id := int(dynasty.get("heir_id", -1))
+		var head := _find_villager_by_id(villagers, head_id)
+		var heir := _find_villager_by_id(villagers, heir_id)
+		dynasty_rows.append({
+			"family_id": family_id,
+			"family_name": str(dynasty.get("family_name", "Maison inconnue")),
+			"village": str(dynasty.get("village", "")),
+			"generation": int(dynasty.get("generation", 1)),
+			"living_members": living_count,
+			"deceased_members": deceased_count,
+			"current_head_id": head_id,
+			"head": str(head.display_name) if head != null else "Aucun",
+			"heir_id": heir_id,
+			"heir": str(heir.display_name) if heir != null else "Non désigné",
+			"regent_id": int(dynasty.get("regent_id", -1)),
+			"successions": int(dynasty.get("successions", 0)),
+			"births": int(dynasty.get("births", 0)),
+			"deaths": int(dynasty.get("deaths", 0)),
+			"founded_year": int(dynasty.get("founded_year", 1)),
+			"status": str(dynasty.get("status", "Active"))
+		})
+	dynasty_rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("family_name", "")) < str(b.get("family_name", ""))
+	)
+
+	var chronicle_rows: Array[Dictionary] = []
+	var first_event := maxi(0, dynasty_chronicle.size() - 30)
+	for event_index in range(first_event, dynasty_chronicle.size()):
+		chronicle_rows.append(dynasty_chronicle[event_index].duplicate(true))
+	return {
+		"world_year": world_year,
+		"villages": village_rows,
+		"residents": resident_rows,
+		"deceased": deceased_rows,
+		"dynasties": dynasty_rows,
+		"chronicle": chronicle_rows,
+		"total_population": villagers.size(),
+		"total_deceased": deceased_residents.size()
+	}
 
 func _initial_opinion(first, second) -> float:
 	var opinion := 0.15
@@ -376,13 +884,26 @@ func resolve_villager_logistics(villager, resource_nodes: Array[Dictionary], set
 
 func advance_society(villagers: Array, delta: float, settlements: Array[Dictionary]) -> Array[Dictionary]:
 	_advance_wedding_events(delta)
-	for villager in villagers:
+	world_year_progress += delta * AGE_YEARS_PER_SIMULATION_SECOND
+	while world_year_progress >= 1.0:
+		world_year_progress -= 1.0
+		world_year += 1
+
+	var death_indices: Array[int] = []
+	for villager_index in range(villagers.size()):
+		var villager = villagers[villager_index]
 		var previous_stage := str(villager.life_stage)
 		villager.age_years += delta * AGE_YEARS_PER_SIMULATION_SECOND
 		var updated_stage := _life_stage_for_age(villager.age_years)
 		if updated_stage != previous_stage:
 			villager.life_stage = updated_stage
 			villager._remember("Je passe à une nouvelle étape de ma vie : " + updated_stage + ".")
+		if villager.age_years >= villager.lifespan_years:
+			death_indices.append(villager_index)
+	for death_index in range(death_indices.size() - 1, -1, -1):
+		_record_resident_death(villagers, death_indices[death_index])
+	_resolve_pending_dynasty_successions(villagers)
+
 	social_timer += delta
 	if social_timer >= 3.0:
 		social_timer = 0.0
@@ -398,13 +919,18 @@ func advance_society(villagers: Array, delta: float, settlements: Array[Dictiona
 		construction_timer = 0.0
 		_advance_construction(villagers, settlements)
 
+	var new_residents: Array[Dictionary] = []
 	development_timer += delta
 	if development_timer >= 10.0:
 		development_timer = 0.0
-		return _advance_settlement_development(villagers, settlements)
-	var no_new_residents: Array[Dictionary] = []
-	return no_new_residents
+		new_residents.append_array(_advance_settlement_development(villagers, settlements))
+		_resolve_pending_dynasty_successions(villagers)
 
+	migration_timer += delta
+	if migration_timer >= MIGRATION_INTERVAL:
+		migration_timer = fposmod(migration_timer, MIGRATION_INTERVAL)
+		new_residents.append_array(_advance_migrations(villagers, settlements))
+	return new_residents
 
 func _advance_relationships(villagers: Array) -> void:
 	const CELL_SIZE := 48.0
@@ -486,14 +1012,9 @@ func _form_marriages(villagers: Array) -> void:
 			continue
 		first.partner_id = int(best_partner.identifier)
 		best_partner.partner_id = int(first.identifier)
-		var old_first_family := str(first.family_id)
-		var old_second_family := str(best_partner.family_id)
-		var inherited_family_id := old_first_family
+		var inherited_family_id := str(first.family_id)
 		var inherited_family_name := str(first.family_name)
-		for resident in villagers:
-			if str(resident.family_id) == old_first_family or str(resident.family_id) == old_second_family:
-				resident.family_id = inherited_family_id
-				resident.family_name = inherited_family_name
+		_merge_family_lineages(villagers, first, best_partner, inherited_family_id, inherited_family_name)
 		first._remember("Je me marie avec " + str(best_partner.display_name) + ". Notre foyer porte le nom " + inherited_family_name + ".")
 		best_partner._remember("Je me marie avec " + str(first.display_name) + ". Je rejoins " + inherited_family_name + ".")
 		var ceremony_position: Vector2 = (first.position + best_partner.position) * 0.5
@@ -681,8 +1202,20 @@ func _advance_settlement_development(villagers: Array, settlements: Array[Dictio
 					stock["food"] = maxf(0.0, float(stock["food"]) - 2.0)
 					settlement_economies[settlement_name] = stock
 					settlement["growth_progress"] = 0.0
-					new_residents.append(_make_resident_data(settlement, population, parent_ids, str(first_parent.family_id), str(first_parent.family_name)))
+					var second_parent = _find_villager_by_id(villagers, parent_ids[1])
+					var next_generation := int(first_parent.generation) + 1
+					if second_parent != null:
+						next_generation = maxi(next_generation, int(second_parent.generation) + 1)
+					var newborn := _make_resident_data(settlement, population, parent_ids, str(first_parent.family_id), str(first_parent.family_name), next_generation)
+					new_residents.append(newborn)
+					var family_id := str(first_parent.family_id)
+					if dynasty_registry.has(family_id):
+						var dynasty: Dictionary = dynasty_registry[family_id]
+						dynasty["births"] = int(dynasty.get("births", 0)) + 1
+						dynasty["generation"] = maxi(int(dynasty.get("generation", 1)), next_generation)
+						dynasty_registry[family_id] = dynasty
 					settlement["birth_count"] = int(settlement.get("birth_count", 0)) + 1
+					_register_dynasty_event("Naissance", "Naissance de " + str(newborn.get("name", "un enfant")), str(newborn.get("name", "Un enfant")) + " rejoint la génération " + str(next_generation) + " de " + str(first_parent.family_name) + ".", family_id, settlement_name, int(newborn.get("id", -1)))
 					_register_construction(settlement_name + " accueille une naissance.")
 	return new_residents
 
@@ -719,7 +1252,7 @@ func _find_villager_by_id(villagers: Array, identifier: int):
 	return null
 
 
-func _make_resident_data(settlement: Dictionary, current_population: int, parent_ids: Array[int], inherited_family_id: String, inherited_family_name: String) -> Dictionary:
+func _make_resident_data(settlement: Dictionary, current_population: int, parent_ids: Array[int], inherited_family_id: String, inherited_family_name: String, generation: int = 1) -> Dictionary:
 	var identifier := next_villager_identifier
 	next_villager_identifier += 1
 	var race := str(settlement["race"])
@@ -766,7 +1299,10 @@ func _make_resident_data(settlement: Dictionary, current_population: int, parent
 		"children": [],
 		"partner_id": -1,
 		"life_stage": "Enfant",
-		"age_years": 0.0
+		"age_years": 0.0,
+		"birth_year": world_year,
+		"lifespan_years": _lifespan_for_race(race, identifier),
+		"generation": maxi(1, generation)
 	}
 
 
@@ -786,6 +1322,12 @@ func assign_new_villager(new_villager, villagers: Array) -> void:
 				new_villager.family_name = str(parent.family_name)
 				parent.children.append(int(new_villager.identifier))
 				parent._remember(str(new_villager.display_name) + " est né dans ma famille.")
+	if not dynasty_registry.has(str(new_villager.family_id)):
+		dynasty_registry[str(new_villager.family_id)] = _create_dynasty_record(new_villager)
+	else:
+		var dynasty: Dictionary = dynasty_registry[str(new_villager.family_id)]
+		dynasty["generation"] = maxi(int(dynasty.get("generation", 1)), int(new_villager.generation))
+		dynasty_registry[str(new_villager.family_id)] = dynasty
 	new_villager.work_state = "to_source" if _get_profession_profile(new_villager.job)["mode"] in ["gather", "builder"] else "to_workplace"
 	new_villager.routine_initialized = false
 	for other in villagers:
