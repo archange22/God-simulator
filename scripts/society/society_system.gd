@@ -347,9 +347,21 @@ func _handle_dynasty_succession(villagers: Array, deceased, surviving_partner) -
 	dynasty["deaths"] = int(dynasty.get("deaths", 0))
 	if int(dynasty.get("current_head_id", -1)) != int(deceased.identifier):
 		if int(dynasty.get("heir_id", -1)) == int(deceased.identifier):
-			dynasty["heir_id"] = -1
-			dynasty["status"] = "Héritier disparu"
+			var living_head = _find_villager_by_id(villagers, int(dynasty.get("current_head_id", -1)))
+			var replacement_heir := _choose_oldest_living_child(villagers, living_head) if living_head != null else -1
+			dynasty["heir_id"] = replacement_heir
+			dynasty["status"] = "Active" if replacement_heir >= 0 else "Héritier à désigner"
 			dynasty_registry[family_id] = dynasty
+			if replacement_heir >= 0:
+				var next_heir = _find_villager_by_id(villagers, replacement_heir)
+				_register_dynasty_event(
+					"Nouvel héritier",
+					str(next_heir.display_name) + " devient héritier",
+					"Un nouvel héritier vivant est désigné pour la maison.",
+					family_id,
+					str(deceased.settlement_name),
+					replacement_heir
+				)
 		return
 
 	var descendants: Array = []
@@ -374,7 +386,7 @@ func _handle_dynasty_succession(villagers: Array, deceased, surviving_partner) -
 	)
 	if not descendants.is_empty():
 		var successor = descendants[0]
-		_set_dynasty_successor(dynasty, successor, family_id, "Héritage direct")
+		_set_dynasty_successor(dynasty, successor, family_id, "Héritage direct", villagers)
 		return
 
 	minor_children.sort_custom(func(a, b): return int(a.birth_year) < int(b.birth_year))
@@ -410,7 +422,7 @@ func _handle_dynasty_succession(villagers: Array, deceased, surviving_partner) -
 		return
 
 	if surviving_partner != null:
-		_set_dynasty_successor(dynasty, surviving_partner, family_id, "Succession du conjoint")
+		_set_dynasty_successor(dynasty, surviving_partner, family_id, "Succession du conjoint", villagers)
 		return
 
 	var other_relatives: Array = []
@@ -423,7 +435,7 @@ func _handle_dynasty_succession(villagers: Array, deceased, surviving_partner) -
 		return int(a.generation) < int(b.generation)
 	)
 	if not other_relatives.is_empty():
-		_set_dynasty_successor(dynasty, other_relatives[0], family_id, "Succession collatérale")
+		_set_dynasty_successor(dynasty, other_relatives[0], family_id, "Succession collatérale", villagers)
 	else:
 		dynasty["current_head_id"] = -1
 		dynasty["heir_id"] = -1
@@ -439,9 +451,19 @@ func _handle_dynasty_succession(villagers: Array, deceased, surviving_partner) -
 		)
 
 
-func _set_dynasty_successor(dynasty: Dictionary, successor, family_id: String, reason: String) -> void:
+func _choose_oldest_living_child(villagers: Array, parent) -> int:
+	var living_children: Array = []
+	for child_id in parent.children:
+		var child = _find_villager_by_id(villagers, int(child_id))
+		if child != null:
+			living_children.append(child)
+	living_children.sort_custom(func(a, b): return int(a.birth_year) < int(b.birth_year))
+	return int(living_children[0].identifier) if not living_children.is_empty() else -1
+
+
+func _set_dynasty_successor(dynasty: Dictionary, successor, family_id: String, reason: String, villagers: Array) -> void:
 	dynasty["current_head_id"] = int(successor.identifier)
-	dynasty["heir_id"] = -1
+	dynasty["heir_id"] = _choose_oldest_living_child(villagers, successor)
 	dynasty["regent_id"] = -1
 	dynasty["successions"] = int(dynasty.get("successions", 0)) + 1
 	dynasty["status"] = "Active"
@@ -472,6 +494,7 @@ func _resolve_pending_dynasty_successions(villagers: Array) -> void:
 		dynasty["heir_id"] = -1
 		dynasty["regent_id"] = -1
 		dynasty["successions"] = int(dynasty.get("successions", 0)) + 1
+		dynasty["heir_id"] = _choose_oldest_living_child(villagers, heir)
 		dynasty["status"] = "Active"
 		dynasty_registry[family_id] = dynasty
 		_register_dynasty_event(
@@ -581,6 +604,10 @@ func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> D
 	var children_by_parent: Dictionary = {}
 	for deceased in deceased_residents:
 		resident_names_by_id[int(deceased.get("id", -1))] = str(deceased.get("name", ""))
+		for parent_id in deceased.get("parent_ids", []):
+			if not children_by_parent.has(int(parent_id)):
+				children_by_parent[int(parent_id)] = []
+			children_by_parent[int(parent_id)].append(int(deceased.get("id", -1)))
 	for villager in villagers:
 		resident_names_by_id[int(villager.identifier)] = str(villager.display_name)
 		for parent_id in villager.parents:
@@ -1327,6 +1354,8 @@ func assign_new_villager(new_villager, villagers: Array) -> void:
 	else:
 		var dynasty: Dictionary = dynasty_registry[str(new_villager.family_id)]
 		dynasty["generation"] = maxi(int(dynasty.get("generation", 1)), int(new_villager.generation))
+		if int(dynasty.get("heir_id", -1)) < 0 and dynasty.get("current_head_id", -1) in new_villager.parents:
+			dynasty["heir_id"] = int(new_villager.identifier)
 		dynasty_registry[str(new_villager.family_id)] = dynasty
 	new_villager.work_state = "to_source" if _get_profession_profile(new_villager.job)["mode"] in ["gather", "builder"] else "to_workplace"
 	new_villager.routine_initialized = false
