@@ -423,7 +423,7 @@ func _add_family_tree_branch(parent_item: TreeItem, resident_id: int, members_by
 	label += " — %.1f ans — %s" % [float(resident.get("age_years", 0.0)), str(resident.get("life_stage", ""))]
 	var parent_names: Array = resident.get("parents", [])
 	if not parent_names.is_empty():
-		label += " | parents : " + " + ".join(parent_names)
+		label += " | parents : " + str(parent_names)
 	tree_item.set_text(0, label)
 	tree_item.set_metadata(0, resident_id)
 	tree_item.set_tooltip_text(0, "Sélectionner pour ouvrir la fiche de cet habitant")
