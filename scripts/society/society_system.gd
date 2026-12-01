@@ -70,6 +70,7 @@ var economy_timer: float = 0.0
 var construction_timer: float = 0.0
 var development_timer: float = 0.0
 var construction_events: Array[String] = []
+var wedding_events: Array[Dictionary] = []
 var settlement_economies: Dictionary = {}
 var next_villager_identifier: int = 7
 const AGE_YEARS_PER_SIMULATION_SECOND := 1.0 / 120.0
@@ -374,6 +375,7 @@ func resolve_villager_logistics(villager, resource_nodes: Array[Dictionary], set
 
 
 func advance_society(villagers: Array, delta: float, settlements: Array[Dictionary]) -> Array[Dictionary]:
+	_advance_wedding_events(delta)
 	for villager in villagers:
 		var previous_stage := str(villager.life_stage)
 		villager.age_years += delta * AGE_YEARS_PER_SIMULATION_SECOND
@@ -494,6 +496,30 @@ func _form_marriages(villagers: Array) -> void:
 				resident.family_name = inherited_family_name
 		first._remember("Je me marie avec " + str(best_partner.display_name) + ". Notre foyer porte le nom " + inherited_family_name + ".")
 		best_partner._remember("Je me marie avec " + str(first.display_name) + ". Je rejoins " + inherited_family_name + ".")
+		var ceremony_position: Vector2 = (first.position + best_partner.position) * 0.5
+		wedding_events.append({
+			"position": ceremony_position,
+			"remaining": 18.0,
+			"duration": 18.0,
+			"first_name": str(first.display_name),
+			"second_name": str(best_partner.display_name)
+		})
+		if wedding_events.size() > 8:
+			wedding_events.pop_front()
+
+
+func _advance_wedding_events(delta: float) -> void:
+	for event_index in range(wedding_events.size() - 1, -1, -1):
+		var event: Dictionary = wedding_events[event_index]
+		event["remaining"] = float(event.get("remaining", 0.0)) - delta
+		if float(event["remaining"]) <= 0.0:
+			wedding_events.remove_at(event_index)
+		else:
+			wedding_events[event_index] = event
+
+
+func get_wedding_events() -> Array[Dictionary]:
+	return wedding_events.duplicate(true)
 
 
 func _advance_economies(villagers: Array, settlements: Array[Dictionary]) -> void:
