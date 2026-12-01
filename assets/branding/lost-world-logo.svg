@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+ <radialGradient id="space"><stop stop-color="#0b1727"/><stop offset="1" stop-color="#02050b"/></radialGradient>
+ <radialGradient id="planet" cx="32%" cy="24%" r="78%"><stop stop-color="#d9efff"/><stop offset=".18" stop-color="#4b8eb8"/><stop offset=".48" stop-color="#183e5c"/><stop offset=".78" stop-color="#071421"/><stop offset="1" stop-color="#01050a"/></radialGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#9caab8"/><stop offset="1" stop-color="#e8edf2"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <clipPath id="clip"><circle cx="800" cy="420" r="300"/></clipPath>
+</defs>
+<rect width="1600" height="900" fill="url(#space)"/>
+<g fill="#b8d9f2" opacity=".8"><circle cx="160" cy="110" r="2"/><circle cx="300" cy="220" r="1.5"/><circle cx="1310" cy="160" r="2"/><circle cx="1450" cy="620" r="1.5"/><circle cx="240" cy="730" r="1.5"/><circle cx="1180" cy="780" r="2"/><circle cx="570" cy="100" r="1"/><circle cx="1030" cy="90" r="1.5"/></g>
+<ellipse cx="800" cy="435" rx="545" ry="190" fill="none" stroke="#a9d8f7" stroke-width="3" opacity=".7" transform="rotate(-17 800 435)"/>
+<circle cx="800" cy="420" r="300" fill="url(#planet)" stroke="#6ebef2" stroke-width="3" filter="url(#glow)"/>
+<g clip-path="url(#clip)" opacity=".3" fill="none" stroke="#9ac8e2"><path d="M510 290 Q650 210 800 280 T1100 300"/><path d="M490 430 Q680 360 840 430 T1110 440"/><path d="M520 570 Q690 500 840 560 T1080 590"/></g>
+<path d="M495 300 Q540 170 680 130" stroke="#fff" stroke-width="5" fill="none" opacity=".55" filter="url(#glow)"/>
+<path d="M180 450 H1420" stroke="#42baff" stroke-width="2" opacity=".65" filter="url(#glow)"/>
+<text x="800" y="485" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="150" font-weight="700" letter-spacing="10" fill="url(#metal)" stroke="#263746" stroke-width="2" paint-order="stroke">LOST WORLD</text>
+<path d="M260 540 H700 L800 540 L900 540 H1340" stroke="#d8e4ed" stroke-width="3" opacity=".9"/>
+<path d="M800 520 L820 540 L800 560 L780 540 Z" fill="url(#metal)" stroke="#fff" stroke-width="2"/>
+<circle cx="800" cy="420" r="300" fill="none" stroke="#a9dfff" stroke-width="2" opacity=".55"/>
+</svg>
