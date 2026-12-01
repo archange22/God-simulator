@@ -792,6 +792,7 @@ func _draw() -> void:
 	_draw_settlements()
 	_draw_resource_nodes()
 	_draw_villagers()
+	_draw_wedding_ceremonies()
 	_draw_coast_foam()
 	_draw_birds()
 
@@ -1408,6 +1409,43 @@ func _draw_villagers() -> void:
 	for villager in villagers:
 		if visible.has_point(villager.position):
 			_draw_villager(villager)
+
+
+func _draw_wedding_ceremonies() -> void:
+	for event in society.get_wedding_events():
+		var center: Vector2 = event.get("position", Vector2.ZERO)
+		var duration := maxf(0.1, float(event.get("duration", 18.0)))
+		var remaining := clampf(float(event.get("remaining", 0.0)), 0.0, duration)
+		var progress := 1.0 - remaining / duration
+		var pulse := 0.5 + 0.5 * sin(water_time * 5.0)
+		var fade := clampf(minf(progress * 5.0, remaining / 3.0), 0.0, 1.0)
+		var petal_color := Color("#f1d5a5")
+		petal_color.a = fade
+		var gold_color := Color("#f4d16d")
+		gold_color.a = fade
+		# A small flower arch and a ceremonial carpet mark the wedding site.
+		_draw_ellipse(center + Vector2(0.0, 8.0), Vector2(34.0, 13.0), Color(0.16, 0.24, 0.16, 0.45 * fade))
+		draw_line(center + Vector2(-22.0, 1.0), center + Vector2(-22.0, -23.0), petal_color, 3.0)
+		draw_line(center + Vector2(22.0, 1.0), center + Vector2(22.0, -23.0), petal_color, 3.0)
+		draw_line(center + Vector2(-22.0, -23.0), center + Vector2(-13.0, -34.0), petal_color, 3.0)
+		draw_line(center + Vector2(-13.0, -34.0), center + Vector2(0.0, -38.0), petal_color, 3.0)
+		draw_line(center + Vector2(0.0, -38.0), center + Vector2(13.0, -34.0), petal_color, 3.0)
+		draw_line(center + Vector2(13.0, -34.0), center + Vector2(22.0, -23.0), petal_color, 3.0)
+		for side in [-1.0, 1.0]:
+			for flower_index in range(3):
+				var flower_position := center + Vector2(side * (18.0 + float(flower_index % 2) * 5.0), -7.0 - float(flower_index) * 8.0)
+				draw_rect(Rect2(flower_position, Vector2(4.0, 4.0)), Color("#e9b7bd", fade))
+				draw_rect(Rect2(flower_position + Vector2(1.0, 1.0), Vector2(2.0, 2.0)), gold_color)
+		# Two linked golden rings and a floating pixel heart identify the event.
+		var ring_y := center.y - 49.0 - pulse * 2.0
+		draw_arc(center + Vector2(-5.0, ring_y), 5.0, 0.0, TAU, 12, gold_color, 2.0)
+		draw_arc(center + Vector2(5.0, ring_y), 5.0, 0.0, TAU, 12, gold_color, 2.0)
+		var heart_position := center + Vector2(-3.0, -65.0 - pulse * 5.0)
+		draw_rect(Rect2(heart_position, Vector2(3.0, 3.0)), Color("#e88b9b", fade))
+		draw_rect(Rect2(heart_position + Vector2(6.0, 0.0), Vector2(3.0, 3.0)), Color("#e88b9b", fade))
+		draw_rect(Rect2(heart_position + Vector2(2.0, 3.0), Vector2(8.0, 3.0)), Color("#e88b9b", fade))
+		draw_rect(Rect2(heart_position + Vector2(4.0, 6.0), Vector2(4.0, 3.0)), Color("#e88b9b", fade))
+		draw_string(ThemeDB.fallback_font, center + Vector2(-62.0, -75.0), "MARIAGE", HORIZONTAL_ALIGNMENT_LEFT, 124.0, 11, Color(1.0, 0.91, 0.68, fade))
 
 
 func _draw_villager(villager) -> void:
