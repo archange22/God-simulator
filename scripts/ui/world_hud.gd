@@ -31,6 +31,7 @@ var population_panel: PanelContainer
 var population_village_picker: OptionButton
 var population_summary_label: Label
 var population_family_label: Label
+var family_tree: Tree
 var population_list: ItemList
 var population_profile_label: Label
 var population_data: Dictionary = {}
@@ -203,6 +204,21 @@ func _build_population_panel() -> void:
 	population_family_label.add_theme_color_override("font_color", Color("#d8cfae"))
 	column.add_child(population_family_label)
 
+	var tree_heading := Label.new()
+	tree_heading.text = "ARBRE GÉNÉALOGIQUE — familles du village"
+	tree_heading.add_theme_color_override("font_color", Color("#f5e7c7"))
+	column.add_child(tree_heading)
+
+	family_tree = Tree.new()
+	family_tree.hide_root = true
+	family_tree.columns = 1
+	family_tree.select_mode = Tree.SELECT_ROW
+	family_tree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	family_tree.custom_minimum_size = Vector2(490.0, 190.0)
+	family_tree.add_theme_font_size_override("font_size", 13)
+	family_tree.item_selected.connect(_on_family_tree_item_selected)
+	column.add_child(family_tree)
+
 	var close_button := _make_button("Fermer le registre", Vector2(490.0, 36.0))
 	close_button.pressed.connect(toggle_population_panel)
 	column.add_child(close_button)
@@ -350,6 +366,86 @@ func _render_population_village(index: int) -> void:
 	for job_name in professions.keys():
 		profession_text += "\n" + str(job_name) + " : " + str(professions[job_name])
 	population_family_label.text = family_text + "\n" + history_text + "\n" + profession_text
+	_render_family_tree(str(village.get("name", "")))
+
+
+func _render_family_tree(village_name: String) -> void:
+	if family_tree == null:
+		return
+	family_tree.clear()
+	var tree_root := family_tree.create_item()
+	var members_by_id: Dictionary = {}
+	var family_members: Dictionary = {}
+	for resident in population_data.get("residents", []):
+		if str(resident.get("village", "")) != village_name:
+			continue
+		var resident_id := int(resident.get("id", -1))
+		members_by_id[resident_id] = resident
+		var family_id := str(resident.get("family_id", ""))
+		if family_id.is_empty():
+			family_id = str(resident.get("family", "Sans famille"))
+		if not family_members.has(family_id):
+			family_members[family_id] = []
+		family_members[family_id].append(resident_id)
+
+	var family_ids: Array = family_members.keys()
+	family_ids.sort()
+	for family_id in family_ids:
+		var family_item := family_tree.create_item(tree_root)
+		family_item.set_text(0, str(members_by_id[family_members[family_id][0]].get("family", family_id)))
+		family_item.set_selectable(0, false)
+		var visited: Dictionary = {}
+		var roots: Array[int] = []
+		for resident_id in family_members[family_id]:
+			var resident: Dictionary = members_by_id[resident_id]
+			var has_parent_in_family := false
+			for parent_id in resident.get("parent_ids", []):
+				if family_members[family_id].has(int(parent_id)):
+					has_parent_in_family = true
+					break
+			if not has_parent_in_family:
+				roots.append(int(resident_id))
+		roots.sort()
+		for root_id in roots:
+			_add_family_tree_branch(family_item, root_id, members_by_id, family_members[family_id], visited)
+		for resident_id in family_members[family_id]:
+			if not visited.has(int(resident_id)):
+				_add_family_tree_branch(family_item, int(resident_id), members_by_id, family_members[family_id], visited)
+
+
+func _add_family_tree_branch(parent_item: TreeItem, resident_id: int, members_by_id: Dictionary, family_member_ids: Array, visited: Dictionary) -> void:
+	if visited.has(resident_id) or not members_by_id.has(resident_id):
+		return
+	visited[resident_id] = true
+	var resident: Dictionary = members_by_id[resident_id]
+	var tree_item := family_tree.create_item(parent_item)
+	var label := str(resident.get("name", "Habitant"))
+	label += " — %.1f ans — %s" % [float(resident.get("age_years", 0.0)), str(resident.get("life_stage", ""))]
+	var parent_names: Array = resident.get("parents", [])
+	if not parent_names.is_empty():
+		label += " | parents : " + " + ".join(parent_names)
+	tree_item.set_text(0, label)
+	tree_item.set_metadata(0, resident_id)
+	tree_item.set_tooltip_text(0, "Sélectionner pour ouvrir la fiche de cet habitant")
+	var child_ids: Array = resident.get("child_ids", [])
+	child_ids.sort()
+	for child_id_value in child_ids:
+		var child_id := int(child_id_value)
+		if family_member_ids.has(child_id):
+			_add_family_tree_branch(tree_item, child_id, members_by_id, family_member_ids, visited)
+
+
+func _on_family_tree_item_selected() -> void:
+	var selected_item := family_tree.get_selected()
+	if selected_item == null:
+		return
+	var resident_id := int(selected_item.get_metadata(0))
+	for index in range(visible_resident_rows.size()):
+		if int(visible_resident_rows[index].get("id", -1)) == resident_id:
+			selected_resident_name = str(visible_resident_rows[index].get("name", ""))
+			population_list.select(index)
+			_render_resident_profile(index)
+			return
 
 
 func _make_panel() -> PanelContainer:
