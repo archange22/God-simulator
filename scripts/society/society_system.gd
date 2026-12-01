@@ -65,6 +65,7 @@ const FOUNDING_CHRONICLE := [
 ]
 
 var social_timer: float = 0.0
+var marriage_timer: float = 0.0
 var economy_timer: float = 0.0
 var construction_timer: float = 0.0
 var development_timer: float = 0.0
@@ -130,12 +131,12 @@ func assign_society(villagers: Array) -> void:
 		family_members[village_key].append(villager)
 	for village_key in family_members.keys():
 		var members: Array = family_members[village_key]
-		var family_id := "family-" + str(village_key).to_lower().replace(" ", "-") + "-1"
 		for member in members:
-			member.family_id = family_id
-			member.family_name = "Foyer de " + str(village_key)
+			member.family_id = "lineage-" + str(village_key).to_lower().replace(" ", "-") + "-" + str(member.identifier)
+			member.family_name = "Maison " + str(member.display_name)
 			member.parents.clear()
 			member.children.clear()
+			member.partner_id = -1
 			member.life_stage = "Adulte"
 
 	next_villager_identifier = 7
@@ -168,8 +169,13 @@ func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> D
 	var village_rows: Array[Dictionary] = []
 	var resident_rows: Array[Dictionary] = []
 	var resident_names_by_id: Dictionary = {}
+	var children_by_parent: Dictionary = {}
 	for villager in villagers:
 		resident_names_by_id[int(villager.identifier)] = str(villager.display_name)
+		for parent_id in villager.parents:
+			if not children_by_parent.has(int(parent_id)):
+				children_by_parent[int(parent_id)] = []
+			children_by_parent[int(parent_id)].append(int(villager.identifier))
 	for settlement in settlements:
 		var village_name := str(settlement.get("name", ""))
 		var profession_counts: Dictionary = {}
@@ -191,6 +197,17 @@ func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> D
 			for child_id in villager.children:
 				if resident_names_by_id.has(int(child_id)):
 					child_names.append(str(resident_names_by_id[int(child_id)]))
+			var sibling_ids: Dictionary = {}
+			for parent_id in villager.parents:
+				for sibling_id in children_by_parent.get(int(parent_id), []):
+					if int(sibling_id) != int(villager.identifier):
+						sibling_ids[int(sibling_id)] = true
+			var sibling_names: Array[String] = []
+			for sibling_id in sibling_ids.keys():
+				if resident_names_by_id.has(int(sibling_id)):
+					sibling_names.append(str(resident_names_by_id[int(sibling_id)]))
+			sibling_names.sort()
+			var partner_name := str(resident_names_by_id.get(int(villager.partner_id), "")) if villager.partner_id >= 0 else ""
 			var relationship_count := villager.relationships.size()
 			var rivalry_count := villager.rivalries.size()
 			resident_rows.append({
@@ -202,6 +219,9 @@ func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> D
 					"age_years": float(villager.age_years),
 					"parent_ids": villager.parents.duplicate(),
 					"child_ids": villager.children.duplicate(),
+					"partner_id": int(villager.partner_id),
+					"partner": partner_name,
+					"siblings": sibling_names,
 					"parents": parent_names, "children": child_names,
 					"current_goal": str(villager.current_goal),
 					"work_state": str(villager.work_state),
@@ -426,6 +446,55 @@ func _advance_relationships(villagers: Array) -> void:
 					elif previous_opinion < 0.75 and opinion >= 0.75:
 						villager._remember("Je commence à faire confiance à " + other.display_name + ".")
 
+	marriage_timer += 3.0
+	if marriage_timer >= 18.0:
+		marriage_timer = 0.0
+		_form_marriages(villagers)
+
+
+func _form_marriages(villagers: Array) -> void:
+	for first in villagers:
+		if first.partner_id >= 0 or float(first.age_years) < 18.0:
+			continue
+		var best_partner = null
+		var best_score := 0.78
+		for second in villagers:
+			if int(second.identifier) <= int(first.identifier):
+				continue
+			if second.partner_id >= 0 or float(second.age_years) < 18.0:
+				continue
+			if str(first.settlement_name) != str(second.settlement_name) or str(first.race) != str(second.race):
+				continue
+			if absf(float(first.age_years) - float(second.age_years)) > 18.0:
+				continue
+			if first.parents.has(int(second.identifier)) or second.parents.has(int(first.identifier)):
+				continue
+			var shared_parent := false
+			for parent_id in first.parents:
+				if second.parents.has(int(parent_id)):
+					shared_parent = true
+					break
+			if shared_parent:
+				continue
+			var opinion := minf(float(first.relationships.get(second.identifier, 0.0)), float(second.relationships.get(first.identifier, 0.0)))
+			if opinion > best_score:
+				best_score = opinion
+				best_partner = second
+		if best_partner == null:
+			continue
+		first.partner_id = int(best_partner.identifier)
+		best_partner.partner_id = int(first.identifier)
+		var old_first_family := str(first.family_id)
+		var old_second_family := str(best_partner.family_id)
+		var inherited_family_id := old_first_family
+		var inherited_family_name := str(first.family_name)
+		for resident in villagers:
+			if str(resident.family_id) == old_first_family or str(resident.family_id) == old_second_family:
+				resident.family_id = inherited_family_id
+				resident.family_name = inherited_family_name
+		first._remember("Je me marie avec " + str(best_partner.display_name) + ". Notre foyer porte le nom " + inherited_family_name + ".")
+		best_partner._remember("Je me marie avec " + str(first.display_name) + ". Je rejoins " + inherited_family_name + ".")
+
 
 func _advance_economies(villagers: Array, settlements: Array[Dictionary]) -> void:
 	for villager in villagers:
@@ -579,20 +648,52 @@ func _advance_settlement_development(villagers: Array, settlements: Array[Dictio
 		var capacity := int(settlement.get("houses", 1)) * 2
 		var growth_progress := float(settlement.get("growth_progress", 0.0))
 		if growth_progress >= 8.0 and population < capacity and float(stock.get("food", 0.0)) >= float(population + 1) * 2.0:
-			stock["food"] = maxf(0.0, float(stock["food"]) - 2.0)
-			settlement_economies[settlement_name] = stock
-			settlement["growth_progress"] = 0.0
-			var parent_ids: Array[int] = []
-			for potential_parent in villagers:
-				if str(potential_parent.settlement_name) == settlement_name and float(potential_parent.age_years) >= 18.0 and parent_ids.size() < 2:
-					parent_ids.append(int(potential_parent.identifier))
-			new_residents.append(_make_resident_data(settlement, population, parent_ids))
-			settlement["birth_count"] = int(settlement.get("birth_count", 0)) + 1
-			_register_construction(settlement_name + " accueille une naissance.")
+			var parent_ids := _select_parent_pair(villagers, settlement_name)
+			if parent_ids.size() == 2:
+				var first_parent = _find_villager_by_id(villagers, parent_ids[0])
+				if first_parent != null:
+					stock["food"] = maxf(0.0, float(stock["food"]) - 2.0)
+					settlement_economies[settlement_name] = stock
+					settlement["growth_progress"] = 0.0
+					new_residents.append(_make_resident_data(settlement, population, parent_ids, str(first_parent.family_id), str(first_parent.family_name)))
+					settlement["birth_count"] = int(settlement.get("birth_count", 0)) + 1
+					_register_construction(settlement_name + " accueille une naissance.")
 	return new_residents
 
 
-func _make_resident_data(settlement: Dictionary, current_population: int, parent_ids: Array[int]) -> Dictionary:
+func _select_parent_pair(villagers: Array, settlement_name: String) -> Array[int]:
+	var candidates: Array = []
+	for villager in villagers:
+		if str(villager.settlement_name) != settlement_name or float(villager.age_years) < 18.0:
+			continue
+		if int(villager.partner_id) <= int(villager.identifier):
+			continue
+		var partner = _find_villager_by_id(villagers, int(villager.partner_id))
+		if partner == null or int(partner.partner_id) != int(villager.identifier):
+			continue
+		if float(partner.age_years) < 18.0 or str(partner.settlement_name) != settlement_name:
+			continue
+		candidates.append({"ids": [int(villager.identifier), int(partner.identifier)], "children": villager.children.size() + partner.children.size()})
+	if candidates.is_empty():
+		return []
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["children"]) == int(b["children"]):
+			return int(a["ids"][0]) < int(b["ids"][0])
+		return int(a["children"]) < int(b["children"])
+	)
+	var chosen: Array[int] = []
+	chosen.assign(candidates[0]["ids"])
+	return chosen
+
+
+func _find_villager_by_id(villagers: Array, identifier: int):
+	for villager in villagers:
+		if int(villager.identifier) == identifier:
+			return villager
+	return null
+
+
+func _make_resident_data(settlement: Dictionary, current_population: int, parent_ids: Array[int], inherited_family_id: String, inherited_family_name: String) -> Dictionary:
 	var identifier := next_villager_identifier
 	next_villager_identifier += 1
 	var race := str(settlement["race"])
@@ -633,10 +734,11 @@ func _make_resident_data(settlement: Dictionary, current_population: int, parent
 		"curiosity": 0.45 + float(posmod(identifier * 7, 45)) / 100.0,
 		"sociability": 0.4 + float(posmod(identifier * 11, 50)) / 100.0,
 		"courage": 0.35 + float(posmod(identifier * 13, 55)) / 100.0,
-		"family_id": "family-" + str(settlement.get("id", "unknown")).to_lower() + "-1",
-		"family_name": "Foyer de " + str(settlement.get("name", "village")),
+		"family_id": inherited_family_id,
+		"family_name": inherited_family_name,
 		"parents": parent_ids,
 		"children": [],
+		"partner_id": -1,
 		"life_stage": "Enfant",
 		"age_years": 0.0
 	}
