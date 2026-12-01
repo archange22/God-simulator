@@ -11,6 +11,15 @@ A god-game and autonomous civilization simulator for Android and PC, built with 
 
 ## Product vision
 
+## First continent — working concept
+
+The first playable landmass is planned as **one continuous, large continent**, not four separate continents. The current geographic concept groups several climate and terrain zones on the same landmass: northern snowfields and high mountains, western forests, southwestern arid lands, central plains and river basins, eastern volcanic highlands, and southern forests and wetlands.
+
+![Lost World — first continent concept map](assets/maps/first-continent-concept.svg)
+
+This is a **concept map**, not final world data. Coastlines, elevations, river networks, biome boundaries, scale, traversability and settlement locations must be designed and validated during world-generation development. The image is a visual planning reference; it is not yet the in-game map.
+
+
 Lost World is intended to become a persistent, systemic world simulator inspired at a high level by civilization-building fantasy fiction, including *Nebula's Civilization*. It will use an original setting, original peoples, characters, cultures, events, mechanics and visual identity; it will not reproduce the webtoon or novel's plot or protected expression.
 
 The player acts as a deity observing and influencing a world. Civilizations must continue to make decisions and change even when the player does nothing. The central goal is **emergent history**: events should arise from population, resources, geography, institutions, technology, leadership, culture and relationships rather than from a fixed campaign script.
