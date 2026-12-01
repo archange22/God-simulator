@@ -186,3 +186,8 @@ GitHub Actions now has a Godot 4.7 headless validation workflow. It imports the 
 ## Performance audit
 
 Resident family-name lookups now use a single ID-to-name index rather than repeatedly scanning the full population. Social interactions use a 48-pixel spatial grid and only inspect neighboring cells, preserving the 48-pixel interaction radius while avoiding a full all-to-all distance check on every social update. These are source-level optimizations; their real frame-time impact still needs profiling on Android and PC.
+
+
+## Interactive family tree
+
+The population register now includes a family tree for each settlement. Residents are grouped by recorded household; known parent-to-child links form successive generations. Selecting a person in the tree opens that resident's existing profile in the register. The tree uses resident IDs rather than names to keep links unambiguous, and disconnected records remain visible if a family link is incomplete. The founding population is still recorded as household members without invented parentage: historical ancestors are only shown when the simulation has actually recorded them. This feature still requires Godot 4.7 runtime and touch-device validation.
