@@ -243,7 +243,11 @@ func _render_resident_profile(index: int) -> void:
 	var first_memory := maxi(0, memories.size() - 3)
 	for memory_index in range(first_memory, memories.size()):
 		recent_memories.append(str(memories[memory_index]))
+	var siblings: Array = resident.get("siblings", [])
+	var partner_name := str(resident.get("partner", ""))
 	var family_links := "Parents : " + (str(parents) if not parents.is_empty() else "non renseignés")
+	family_links += " | Fratrie : " + (str(siblings) if not siblings.is_empty() else "aucune connue")
+	family_links += " | Conjoint : " + (partner_name if not partner_name.is_empty() else "aucun")
 	family_links += " | Enfants : " + (str(children) if not children.is_empty() else "aucun enregistré")
 	var needs := "Faim : %.0f/100 | Fatigue : %.0f/100" % [
 		float(resident.get("hunger", 0.0)),
@@ -421,6 +425,9 @@ func _add_family_tree_branch(parent_item: TreeItem, resident_id: int, members_by
 	var tree_item := family_tree.create_item(parent_item)
 	var label := str(resident.get("name", "Habitant"))
 	label += " — %.1f ans — %s" % [float(resident.get("age_years", 0.0)), str(resident.get("life_stage", ""))]
+	var partner_name := str(resident.get("partner", ""))
+	if not partner_name.is_empty():
+		label += " — Marié(e) à " + partner_name
 	var parent_names: Array = resident.get("parents", [])
 	if not parent_names.is_empty():
 		label += " | parents : " + str(parent_names)
