@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="950" viewBox="0 0 1400 950">
+<defs>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#0c4261"/><stop offset="1" stop-color="#061b32"/></linearGradient>
+ <linearGradient id="land" x2="0" y2="1"><stop stop-color="#9bbd70"/><stop offset=".5" stop-color="#537b45"/><stop offset="1" stop-color="#294c3b"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="18"/></filter>
+ <pattern id="forest" width="34" height="30" patternUnits="userSpaceOnUse"><path d="M17 2L5 24h24z" fill="#173e31"/><path d="M17 8L8 25h18z" fill="#2f6742"/></pattern>
+ <pattern id="snow" width="42" height="34" patternUnits="userSpaceOnUse"><path d="M0 30L18 3l13 27z" fill="#dce8e9" opacity=".8"/></pattern>
+ <pattern id="desert" width="42" height="24" patternUnits="userSpaceOnUse"><path d="M0 17q10-9 21 0t21 0" fill="none" stroke="#c58b4b" stroke-width="3" opacity=".7"/></pattern>
+</defs>
+<rect width="1400" height="950" fill="url(#sea)"/>
+<g fill="#a9d8e6" opacity=".22"><path d="M0 120q180 60 360 0t360 0 360 0 320 0" fill="none" stroke="#8ac6d9" stroke-width="3"/><path d="M0 800q180-60 360 0t360 0 360 0 320 0" fill="none" stroke="#8ac6d9" stroke-width="3"/></g>
+<path d="M185 350L225 250 340 185 450 155 540 105 670 120 755 165 890 140 1015 205 1115 300 1180 410 1145 520 1210 620 1135 735 1030 790 930 850 805 820 710 880 600 835 490 860 380 805 290 730 205 665 145 555 160 445Z" fill="#07121a" opacity=".55" filter="url(#shadow)" transform="translate(18 22)"/>
+<path d="M185 350L225 250 340 185 450 155 540 105 670 120 755 165 890 140 1015 205 1115 300 1180 410 1145 520 1210 620 1135 735 1030 790 930 850 805 820 710 880 600 835 490 860 380 805 290 730 205 665 145 555 160 445Z" fill="url(#land)" stroke="#d2c58c" stroke-width="8"/>
+<path d="M220 355L260 265 370 205 475 180 555 135 670 145 755 190 875 165 1000 225 1090 315 1145 410 1110 510 1170 615 1105 710 1015 760 920 815 810 790 710 845 610 800 500 825 395 775 310 705 225 640 180 550 190 450Z" fill="url(#forest)" opacity=".88"/>
+<path d="M370 210L475 180 555 135 670 145 755 190 875 165 1000 225 1035 285 950 325 835 310 750 350 635 320 545 350 450 300Z" fill="url(#snow)" opacity=".95"/>
+<path d="M260 510L350 460 455 465 540 515 510 620 420 690 320 660 235 590Z" fill="#c69a58"/>
+<path d="M260 510L350 460 455 465 540 515 510 620 420 690 320 660 235 590Z" fill="url(#desert)" opacity=".95"/>
+<path d="M650 355Q720 400 700 475T790 590T850 760" fill="none" stroke="#70c8df" stroke-width="13" stroke-linecap="round"/>
+<path d="M880 400L950 365 1015 395 1040 470 1005 545 930 560 865 505Z" fill="#7b5b45" stroke="#e09a55" stroke-width="6"/>
+<path d="M925 430l40-65 38 65-38 58z" fill="#d95d35"/><path d="M950 407l15-42 20 42z" fill="#fff0c5"/>
+<g fill="#1b536b" stroke="#7bc7d8" stroke-width="3"><ellipse cx="590" cy="465" rx="43" ry="19"/><ellipse cx="770" cy="690" rx="55" ry="24"/><ellipse cx="360" cy="390" rx="30" ry="13"/></g>
+<g font-family="Georgia,serif" fill="#fff" stroke="#122432" stroke-width="4" paint-order="stroke" text-anchor="middle">
+<text x="700" y="62" font-size="40" letter-spacing="8">LOST WORLD</text>
+<text x="700" y="105" font-size="20" letter-spacing="4">PREMIER CONTINENT • CARTE CONCEPTUELLE</text>
+<text x="650" y="245" font-size="28">Régions boréales</text><text x="350" y="390" font-size="28">Grandes forêts</text>
+<text x="365" y="590" font-size="28">Terres arides</text><text x="680" y="550" font-size="28">Plaines centrales</text>
+<text x="965" y="600" font-size="28">Massif volcanique</text><text x="850" y="760" font-size="25">Forêts méridionales</text>
+</g>
+<g transform="translate(1240 130)" fill="none" stroke="#fff" stroke-width="3"><path d="M0 55V-35M0-35l-12 22M0-35l12 22M-35 0H35M-35 0l22-12M-35 0l22 12M35 0L13-12M35 0L13 12"/><text x="0" y="-50" fill="#fff" stroke="none" text-anchor="middle" font-size="22">N</text></g>
+<text x="700" y="920" fill="#d9eaf2" text-anchor="middle" font-family="Arial,sans-serif" font-size="18">Carte de travail — reliefs, frontières et distances à préciser</text>
+</svg>
