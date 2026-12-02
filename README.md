@@ -567,8 +567,8 @@ Current technical blockout:
 - Procedural sky, ambient light and directional sunlight with shadows.
 - A free-look camera with keyboard movement, right-mouse rotation and mouse-wheel zoom.
 
-To inspect it in Godot 4.7, open the project, open `scenes/world/environment_3d_prototype.tscn`, then run the current scene (F6). The existing 2D main scene remains unchanged; this prototype is intentionally not wired into the game's startup scene yet.
+To inspect it in Godot 4.7, open the project, open `scenes/world/environment_3d_prototype.tscn`, then run the current scene (F6). On PC, use WASD/arrows to move, right-click drag to rotate, and the wheel to zoom. On Android, one-finger drag rotates; two-finger pinch zooms and two-finger drag pans. The existing 2D main scene remains unchanged; this prototype is intentionally not wired into the game's startup scene yet.
 
 The approved visual direction is **original anime semi-realistic 3D**. See [the visual style guide](docs/VISUAL_STYLE_GUIDE.md). The current scene still uses primitive placeholder meshes and is not yet representative of final art quality.
 
-Still outstanding: mobile touch camera controls, detailed foliage and water materials, biome transitions, terrain chunking/streaming, navigation, modular buildings, character integration, and measured Android/PC performance. The script has been updated on GitHub, but a Godot runtime test has not been run in this environment.
+Still outstanding: more detailed foliage and water materials, biome transitions, terrain chunking/streaming, navigation, modular buildings, character integration, and measured Android/PC performance. The script has been updated on GitHub, but a Godot runtime test has not been run in this environment.
