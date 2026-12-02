@@ -3,7 +3,7 @@
 **Status:** preparation and preliminary source inspection  
 **Target engine:** Godot 4.7  
 **Target platforms:** Android and PC  
-**Target presentation:** stylized 2.5D, isometric camera, renderer-independent simulation  
+**Target presentation:** full 3D stylized world, renderer-independent simulation  
 **Branch:** main
 
 > This document is a plan, not a claim that the refactor or runtime validation has already been completed. The existing 2D prototype must remain recoverable until the replacement vertical slice passes its acceptance tests.
@@ -184,7 +184,7 @@ Exit gate:
 - Different seeds produce meaningful variation.
 - Every generated starting civilization has a viable survival path under the defined rules.
 
-### Phase 4 — 2.5D vertical slice
+### Phase 4 — Full 3D vertical slice
 
 Tasks:
 - Establish camera projection, world scale, height conventions, sorting and picking rules.
@@ -195,7 +195,7 @@ Tasks:
 - Establish lighting, materials, shadows and level-of-detail budgets for mobile.
 
 Exit gate:
-- One settlement is playable and inspectable in the 2.5D renderer.
+- One settlement is playable and inspectable in the full 3D renderer.
 - Touch and desktop controls both work.
 - Changing the renderer does not change simulation outcomes.
 
@@ -239,9 +239,9 @@ Exit gate:
 - Performance targets are measured and met on agreed devices.
 - A release candidate can be installed and played without editor tooling.
 
-### Phase 8 — Full 3D evaluation
+### Phase 8 — Extended 3D world and content
 
-Only begin this phase after the 2.5D architecture and content pipeline are stable. Reuse simulation and world data, but budget separately for camera, models, rigs, animation, materials, lighting, UI, controls and performance work. Full 3D is a future evaluation, not a guaranteed automatic upgrade.
+Expand the proven full 3D vertical slice with streamed regions, additional biomes, building sets, character rigs, animation libraries, lighting, weather and advanced visual effects. Reuse simulation and world data, but budget separately for every asset family and performance target.
 
 ## 6. First vertical slice scope
 
@@ -252,7 +252,7 @@ The first refactored playable build should contain only:
 - Food, wood and stone resource loops.
 - A farm, lumber workplace, storage and construction site.
 - Basic autonomous needs, work, transport and settlement growth.
-- A 2.5D/isometric camera and selection.
+- A full 3D camera with pan, zoom, rotation and selection.
 - Pause and simulation speed controls.
 - Save/load.
 - Headless simulation tests and a basic Android/desktop smoke test.
