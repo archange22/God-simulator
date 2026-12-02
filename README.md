@@ -5,9 +5,9 @@
 </p>
 
 
-A god-game and autonomous civilization simulator for Android and PC, built with Godot 4. The current repository contains a 2D pixel-art prototype. The target visual direction is **stylized 2.5D with an isometric camera**, built on an architecture that keeps the simulation independent from rendering and makes a later move to full 3D practical.
+A god-game and autonomous civilization simulator for Android and PC, built with Godot 4. The current repository contains a 2D pixel-art prototype. The approved target is a **full 3D stylized civilization simulator** for Android and PC. The strategic camera may offer an isometric-style preset, but terrain, buildings, vegetation and inhabitants will be genuine 3D content.
 
-> **Project status:** the 2.5D/3D-ready architecture and the advanced civilization systems described below are design targets, not claims that they are already implemented. Existing prototype features and limitations are documented separately.
+> **Project status:** the full 3D migration and the advanced civilization systems described below are design targets, not claims that they are already implemented. Existing prototype features and limitations are documented separately.
 
 ## Product vision
 
@@ -128,7 +128,7 @@ Acceptance criteria:
 
 ### 5. 3D environment artist
 
-**Mission:** create the world’s visual identity and readable 2.5D environments.
+**Mission:** create the world’s visual identity and full 3D environments.
 
 Responsibilities:
 - Establish a consistent stylized art direction, scale guide, palette and material language.
@@ -236,9 +236,9 @@ Do not recruit all eight roles at once unless the budget and workload justify it
 
 For a small team, some roles can be combined temporarily. Do not combine technical architecture and QA sign-off into an unchecked single-person process for release builds.
 
-## Target visual direction: 2.5D, prepared for 3D
+## Target visual direction: full 3D
 
-The intended presentation is a stylized 3D world viewed primarily through an orthographic/isometric camera. The 2.5D presentation is a camera and gameplay choice, not a separate simulation model.
+The intended presentation is a fully 3D stylized world. An isometric-style strategic camera may be offered as one camera preset, alongside camera rotation and closer inspection views; it is not a restriction on the underlying world geometry or assets.
 
 Target features:
 - 3D terrain, elevation, water, vegetation, buildings and characters.
@@ -255,7 +255,7 @@ The simulation must not depend on Node3D, Sprite2D, camera position, animation s
 Planned boundaries:
 - **Simulation layer:** inhabitants, families, settlements, resources, production, diplomacy, technology, culture, faith, events and world time.
 - **World data layer:** coordinates, terrain cells, regions, resource deposits, ownership and persistent identifiers.
-- **Presentation layer:** interchangeable 2.5D/3D scene representation, models, materials, animations, particles, lighting and camera.
+- **Presentation layer:** full 3D scene representation, models, materials, animations, particles, lighting and camera.
 - **Input/UI layer:** platform-independent gameplay commands, HUD, inspection panels and accessibility settings.
 - **Persistence layer:** versioned saves, deterministic world seed, simulation state and historical records.
 
