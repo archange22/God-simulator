@@ -137,3 +137,22 @@ The HUD draw routine displayed “GOD SIMULATOR” although the project and READ
 **Proceed with a staged refactor. Do not start the full 2.5D rebuild yet.**
 
 The project is feasible, but the target scope is substantial for one developer. The immediate priority is a testable simulation foundation and a playable vertical slice, not adding more civilization features to the current monolithic scripts.
+
+
+## 8. Godot 4.7 CI result and corrective changes (2026-12-02)
+
+The push workflow for commit `d53a601632d331e89570ae90711518396719b01d` completed with **failure**. The editor import step succeeded, but the expanded per-script check exposed static type-inference parse errors:
+- `scripts/world/world.gd`: untyped inferred values for `distance`, `puff_size`, `hand`, `axe_tip`, `hoe_tip` and `pick_tip`.
+- `scripts/characters/pixel_art_atlas.gd`: untyped inferred color values `skin`, `clothes` and `hair`.
+
+The affected local variables were given explicit GDScript types in commits:
+- `7172bed174cd4ccf0592b8075204df9d066771b2`
+- `a2f95dea204367be449a7626cad789be30f2e321`
+
+**Verification status:** the fixes are committed, but a successful workflow run against the corrected main revision has not yet been observed. Do not treat the parser issue as resolved until CI passes.
+
+## 9. Full 3D product decision (2026-12-02)
+
+The approved target is now a full 3D game, superseding the former 2.5D-only presentation target. See `docs/FULL_3D_MIGRATION.md` for scope, renderer evaluation, architecture, phases and acceptance gates.
+
+The existing project remains a 2D prototype. No renderer switch, 3D terrain conversion, character conversion, Android export or runtime benchmark is claimed complete. The production renderer must be selected only after comparing Godot Mobile and Compatibility renderers on representative Android and PC hardware.
