@@ -1,72 +1,58 @@
-# Lost World — One-month 3D environment sprint
+# Lost World — feuille de route du premier prototype
 
-**Period:** 2026-12-03 to 2027-01-02  
-**Engine:** Godot 4.7  
-**Targets:** Android and PC  
-**Visual direction:** anime semi-realistic 3D  
-**Delivery target:** a tested first-environment vertical slice, followed by polish where time permits.
+**Moteur :** Godot 4.7  
+**Cible :** PC et Android  
+**Priorité :** exploration humaine autonome, sans civilisation préexistante
 
-## Scope boundary
+## Règle de conception
 
-One month is not a realistic commitment for completing every production-quality 3D asset, every biome, a continent-scale world, every character animation and final Android/PC optimization. The achievable target is to turn the isolated environment blockout into a small, coherent and testable 3D vertical slice. Continue polishing after that only while the project has not crossed the agreed quality and validation gates.
+Le monde commence sans organisation humaine installée. Ne pas ajouter de métiers, de familles, de villages, de bâtiments, de système économique ou de progression technologique prédéfinie. Les individus doivent découvrir le monde par eux-mêmes. Toute évolution future devra découler d'expériences et de décisions simulées.
 
-The former 2D main scene and pixel-art generators are now isolated under `legacy_2d/`. The default startup is 3D, but simulation systems remain transitional and are not yet fully connected to 3D inhabitants, buildings or navigation. Do not delete legacy logic until equivalent 3D features pass acceptance tests.
+## Étape 1 — Monde naturel et explorateurs
 
-## Work sequence
+- Conserver le terrain 3D, l'eau, la végétation et les rochers comme environnement de départ.
+- Faire apparaître un petit groupe d'hommes sans rôles ni connaissances préattribués.
+- Leur permettre de se déplacer sans ordres directs.
+- Enregistrer séparément les lieux parcourus et les découvertes de chaque individu.
+- Faire influencer les décisions de déplacement par les souvenirs.
+- Montrer les découvertes de manière lisible et vérifiable.
 
-### Stage 1 — Environment foundation
-- Validate the active 3D startup scene in Godot 4.7.
-- Refine terrain shape, river channel, lake shoreline and ground colour variation.
-- Improve tree silhouettes, grass, shrubs, reeds and rock placement.
-- Check terrain collision and camera navigation.
-- Correct parser, import and runtime errors before adding more content.
+## Étape 2 — Perception plus précise
 
-### Stage 2 — Biome and environment assets
-- Add one coherent temperate woodland/river-valley biome.
-- Create reusable original terrain, foliage, rock, shoreline and environmental-prop scenes.
-- Improve material response, foliage variation, water appearance and lighting.
-- Establish consistent scale for characters, doors, trees, paths and buildings.
-- Avoid expensive per-object scripts for repeated decorative content.
+- Remplacer progressivement les zones de découverte fixes par une perception des objets réellement présents dans le monde.
+- Distinguer ce qui est visible, proche, entendu ou seulement mémorisé.
+- Éviter qu'un personnage connaisse un lieu qu'il n'a pas observé.
+- Tester les faux positifs, les répétitions et les oublis.
 
-### Stage 3 — First settlement integration
-- Add a small modular settlement footprint, roads and a limited set of buildings.
-- Add one representative rigged character or placeholder rig if a verified asset pipeline is ready.
-- Keep visual scene instances separate from authoritative simulation data.
-- Confirm that settlement placement, terrain access and camera readability work together.
+## Étape 3 — Apprentissage par expérience
 
-### Stage 4 — Mobile/PC controls and performance
-- Complete touch and mouse/keyboard camera behavior.
-- Add collision and navigation suitable for the first playable area.
-- Profile geometry, draw calls, frame time, memory and load time.
-- Compare renderer options only with reproducible device measurements.
-- Test on an actual Android device and desktop before claiming platform readiness.
+- Permettre à un individu de comparer plusieurs expériences.
+- Vérifier qu'une observation modifie ses choix futurs.
+- Garder une trace des raisons qui ont conduit à une décision.
+- Ne pas simuler une connaissance acquise si aucune expérience ne l'a produite.
 
-### Stage 5 — Acceptance and polish
-- Fix visual seams, floating props, collision gaps, camera edge cases and import warnings.
-- Verify reproducibility from a fixed terrain seed.
-- Run Godot 4.7 editor import, GDScript parse, headless startup and scene tests where available.
-- Record device, renderer, resolution and measured performance for hardware tests.
-- Improve lighting, silhouettes, foliage density, riverbanks and material consistency without hiding known defects.
+## Étape 4 — Observation sociale
 
-## Daily working rule
+- Autoriser les individus à observer les actions d'autres individus.
+- Ajouter l'imitation uniquement lorsqu'un comportement a réellement été observé.
+- Distinguer une découverte personnelle d'une information apprise auprès d'un autre.
+- Tester la conservation et la propagation des connaissances sans imposer une culture de départ.
 
-At each daily session:
-1. Inspect the current main branch and recent commits.
-2. Choose one bounded improvement based on actual project state.
-3. Implement and review the change; preserve existing features.
-4. Run only tests that are genuinely available and report their actual results.
-5. Commit only coherent changes whose relevant checks are satisfactory.
-6. Record blockers and the next highest-priority task.
+## Étape 5 — Validation
 
-## Completion gates for the vertical slice
+- Corriger les erreurs de parsing, d'importation et de démarrage.
+- Vérifier les déplacements sur les pentes, les bords du terrain et les rives.
+- Contrôler la stabilité pendant une session prolongée.
+- Inspecter visuellement les personnages, leurs déplacements et le HUD dans Godot 4.7.
+- Mesurer les performances sur un PC et un appareil Android réels avant toute affirmation de compatibilité.
 
-The first environment vertical slice is not complete until:
-- The dedicated 3D scene opens and runs in Godot 4.7 without errors.
-- Terrain, water, vegetation, rocks and the first settlement are visually coherent.
-- Terrain collision and navigation work for the tested area.
-- Camera controls work on PC and Android touch.
-- The scene is reproducible from a fixed seed.
-- At least one representative Android device and one PC have real performance measurements.
-- The test configuration, results and remaining limitations are documented.
+## Critères d'acceptation du premier prototype
 
-Passing a code parse or headless startup test alone does not satisfy the visual or device-performance gates.
+- Le projet ouvre la scène 3D par défaut.
+- Cinq hommes apparaissent sur un terrain praticable.
+- Aucun ordre du joueur n'est requis pour les faire explorer.
+- Chaque homme conserve sa propre mémoire des découvertes.
+- Les positions déjà parcourues influencent le choix de nouvelles destinations.
+- Le compteur de découverte s'actualise lorsqu'un individu apprend quelque chose de nouveau.
+- Aucun système de métier, de famille, de village, de bâtiment ou d'économie n'est présent dans cette tranche.
+- Le démarrage headless passe dans GitHub Actions ; la validation visuelle et matérielle reste à faire séparément.
