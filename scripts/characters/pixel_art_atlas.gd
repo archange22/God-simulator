@@ -29,9 +29,9 @@ static func _pixel(image: Image, origin: Vector2i, x: int, y: int, color: Color)
 static func _draw_character(image: Image, race: int, direction: int, frame: int) -> void:
 	var origin := Vector2i((race * FRAMES + frame) * CELL_W, direction * CELL_H)
 	var outline := Color("#493b36")
-	var skin := [Color("#d9a477"), Color("#e3c6a0"), Color("#83a65d"), Color("#91b66a")][race]
-	var clothes := [Color("#4c78a8"), Color("#4e8a62"), Color("#80533d"), Color("#9271a6")][race]
-	var hair := [Color("#49352b"), Color("#d5bd75"), Color("#352f2b"), Color("#51433a")][race]
+	var skin: Color = [Color("#d9a477"), Color("#e3c6a0"), Color("#83a65d"), Color("#91b66a")][race]
+	var clothes: Color = [Color("#4c78a8"), Color("#4e8a62"), Color("#80533d"), Color("#9271a6")][race]
+	var hair: Color = [Color("#49352b"), Color("#d5bd75"), Color("#352f2b"), Color("#51433a")][race]
 	var leg_offset := 1 if frame == 1 else 0
 	_rect(image, origin, 4, 16 + leg_offset, 3, 3, outline)
 	_rect(image, origin, 9, 16 - leg_offset, 3, 3, outline)
