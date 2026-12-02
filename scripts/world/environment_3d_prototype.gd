@@ -220,11 +220,11 @@ func _create_river(water_material: StandardMaterial3D) -> void:
 		var c := Vector3(left_b.x, _height_at(left_b.x, left_b.y) + 0.28, left_b.y)
 		var d := Vector3(right_b.x, _height_at(right_b.x, right_b.y) + 0.28, right_b.y)
 		river_surface.add_vertex(a)
-		river_surface.add_vertex(b)
-		river_surface.add_vertex(c)
 		river_surface.add_vertex(c)
 		river_surface.add_vertex(b)
+		river_surface.add_vertex(c)
 		river_surface.add_vertex(d)
+		river_surface.add_vertex(b)
 
 	river_surface.generate_normals()
 	var river_mesh := river_surface.commit()
@@ -268,6 +268,8 @@ func _create_vegetation() -> void:
 	crown_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	crown_multimesh.mesh = crown_mesh
 
+	var trunk_transforms: Array[Transform3D] = []
+	var crown_transforms: Array[Transform3D] = []
 	var placed := 0
 	var attempts := 0
 	while placed < TREE_COUNT and attempts < TREE_COUNT * 12:
@@ -287,17 +289,15 @@ func _create_vegetation() -> void:
 		var yaw := random.randf_range(0.0, TAU)
 		var trunk_basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_factor)
 		var crown_basis := Basis(Vector3.UP, yaw).scaled(Vector3(1.0, 1.25, 1.0) * scale_factor)
-		trunk_multimesh.instance_count = placed + 1
-		crown_multimesh.instance_count = placed + 1
-		trunk_multimesh.set_instance_transform(
-			placed,
-			Transform3D(trunk_basis, Vector3(x, height + 1.1 * scale_factor, z))
-		)
-		crown_multimesh.set_instance_transform(
-			placed,
-			Transform3D(crown_basis, Vector3(x, height + 2.35 * scale_factor, z))
-		)
+		trunk_transforms.append(Transform3D(trunk_basis, Vector3(x, height + 1.1 * scale_factor, z)))
+		crown_transforms.append(Transform3D(crown_basis, Vector3(x, height + 2.35 * scale_factor, z)))
 		placed += 1
+
+	trunk_multimesh.instance_count = placed
+	crown_multimesh.instance_count = placed
+	for index in range(placed):
+		trunk_multimesh.set_instance_transform(index, trunk_transforms[index])
+		crown_multimesh.set_instance_transform(index, crown_transforms[index])
 
 	var trunks := MultiMeshInstance3D.new()
 	trunks.name = "TreeTrunks"
@@ -328,6 +328,8 @@ func _create_grass() -> void:
 	grass_multimesh.mesh = blade_mesh
 	grass_multimesh.instance_count = GRASS_COUNT
 
+	var grass_transforms: Array[Transform3D] = []
+	var grass_colors: Array[Color] = []
 	var placed := 0
 	var attempts := 0
 	while placed < GRASS_COUNT and attempts < GRASS_COUNT * 5:
@@ -342,20 +344,20 @@ func _create_grass() -> void:
 		var scale_factor := random.randf_range(0.65, 1.35)
 		var yaw := random.randf_range(0.0, TAU)
 		var basis := Basis(Vector3.UP, yaw).scaled(Vector3(scale_factor, scale_factor, scale_factor))
-		grass_multimesh.set_instance_transform(
-			placed,
-			Transform3D(basis, Vector3(x, _height_at(x, z) + 0.16, z))
-		)
+		grass_transforms.append(Transform3D(basis, Vector3(x, _height_at(x, z) + 0.16, z)))
 		var tint_roll := random.randf()
 		var tint := Color(0.56, 0.72, 0.38)
 		if tint_roll > 0.66:
 			tint = Color(0.43, 0.61, 0.29)
 		elif tint_roll < 0.18:
 			tint = Color(0.68, 0.75, 0.42)
-		grass_multimesh.set_instance_color(placed, tint)
+		grass_colors.append(tint)
 		placed += 1
 
 	grass_multimesh.instance_count = placed
+	for index in range(placed):
+		grass_multimesh.set_instance_transform(index, grass_transforms[index])
+		grass_multimesh.set_instance_color(index, grass_colors[index])
 	var grass_instance := MultiMeshInstance3D.new()
 	grass_instance.name = "GrassClumps"
 	grass_instance.multimesh = grass_multimesh
@@ -376,6 +378,7 @@ func _create_rocks() -> void:
 	var rock_multimesh := MultiMesh.new()
 	rock_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	rock_multimesh.mesh = rock_mesh
+	var rock_transforms: Array[Transform3D] = []
 	var placed := 0
 	var attempts := 0
 	while placed < ROCK_COUNT and attempts < ROCK_COUNT * 5:
@@ -394,12 +397,12 @@ func _create_rocks() -> void:
 		var tilt := random.randf_range(-0.3, 0.3)
 		var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
 		basis = basis.scaled(rock_scale)
-		rock_multimesh.instance_count = placed + 1
-		rock_multimesh.set_instance_transform(
-			placed,
-			Transform3D(basis, Vector3(x, _height_at(x, z) + 0.35, z))
-		)
+		rock_transforms.append(Transform3D(basis, Vector3(x, _height_at(x, z) + 0.35, z)))
 		placed += 1
+
+	rock_multimesh.instance_count = placed
+	for index in range(placed):
+		rock_multimesh.set_instance_transform(index, rock_transforms[index])
 
 	var rocks := MultiMeshInstance3D.new()
 	rocks.name = "Rocks"
