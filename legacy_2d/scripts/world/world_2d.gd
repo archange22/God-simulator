@@ -20,8 +20,8 @@ const BUILDING_OFFSETS := [
 const AMBIENCE_SAMPLE_RATE := 22050
 const AMBIENCE_DURATION := 6.0
 const VillagerAgent = preload("res://scripts/characters/villager.gd")
-const PixelArtAtlas = preload("res://scripts/characters/pixel_art_atlas.gd")
-const TerrainTileAtlas = preload("res://scripts/world/terrain_tile_atlas.gd")
+const PixelArtAtlas = preload("res://legacy_2d/scripts/characters/pixel_art_atlas.gd")
+const TerrainTileAtlas = preload("res://legacy_2d/scripts/world/terrain_tile_atlas.gd")
 const SocietySystem = preload("res://scripts/society/society_system.gd")
 const WorldHUD = preload("res://scripts/ui/world_hud.gd")
 

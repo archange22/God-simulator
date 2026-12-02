@@ -6,11 +6,11 @@
 **Target presentation:** original anime semi-realistic full 3D world, renderer-independent simulation  
 **Branch:** main
 
-> This document is a plan, not a claim that the refactor or runtime validation has already been completed. The existing 2D prototype must remain recoverable until the replacement vertical slice passes its acceptance tests.
+> This document is a plan, not a claim that the refactor or runtime validation has already been completed. The former 2D prototype is now recoverable under `legacy_2d/`. The active startup is a 3D environment blockout; the older simulation and gameplay systems remain transitional until they are integrated and tested in 3D.
 
 ## Visual direction
 
-The approved art direction is anime semi-realistic 3D: expressive, stylized original characters; believable natural environments; grounded architecture; and coherent materials and lighting. The first environment prototype is isolated from the 2D main scene. The art rules and provisional scale conventions are maintained in [docs/VISUAL_STYLE_GUIDE.md](VISUAL_STYLE_GUIDE.md).
+The approved art direction is anime semi-realistic 3D: expressive, stylized original characters; believable natural environments; grounded architecture; and coherent materials and lighting. The 3D environment blockout is now the default main scene; the former 2D scene is isolated under `legacy_2d/`. The art rules and provisional scale conventions are maintained in [docs/VISUAL_STYLE_GUIDE.md](VISUAL_STYLE_GUIDE.md).
 
 ## 1. Refactor objective
 
@@ -28,13 +28,13 @@ The refactor must not attempt to deliver every planned system at once. First del
 
 ## 2. Preliminary inspection of the current repository
 
-The current main branch is a Godot 4.7 2D project. The main scene is scenes/world/world.tscn, a Node2D that attaches scripts/world/world.gd.
+The current main branch is a Godot 4.7 project whose default scene is `scenes/world/world_3d.tscn` (Node3D). The former `Node2D` main scene and its pixel-art atlases are archived under `legacy_2d/`.
 
 Initial source inspection found these architectural concentration points:
-- scripts/world/world.gd is approximately 1,664 lines. It currently owns world generation, terrain data, camera and input, HUD integration, resource nodes, simulation stepping, drawing and ambience.
+- `legacy_2d/scripts/world/world_2d.gd` is the archived 2D world controller (approximately 1,664 lines). It owns the old 2D world drawing, camera/input, HUD integration, resource nodes, simulation stepping and ambience. It is not loaded by the 3D startup scene.
 - scripts/society/society_system.gd is approximately 1,441 lines. It currently combines demographics, family records, succession, migration, social relationships, work assignments, logistics, economy, construction and settlement development.
 - scripts/ui/world_hud.gd is approximately 669 lines and constructs gameplay controls, population panels, resident profiles and family-tree UI.
-- scripts/characters/villager.gd is a mutable RefCounted agent with simulation fields, movement, needs, work state and visual-animation state in the same object.
+- `scripts/characters/villager.gd` remains a transitional RefCounted agent combining simulation fields, Vector2 movement, needs, work state and animation intent. It still requires separation into renderer-independent inhabitant data and a 3D presentation/animation controller.
 - project.godot still identified the application as God Simulator; this preparation updates the application display name to Lost World.
 - The existing GitHub Actions workflow imports the project, checks the main GDScript and starts the main scene headlessly. This is useful baseline coverage but does not replace real Android and desktop testing.
 
