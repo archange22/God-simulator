@@ -51,6 +51,7 @@ func _ready() -> void:
 	_create_terrain()
 	_create_water()
 	_create_vegetation()
+	_create_reeds()
 	_create_rocks()
 	_create_camera()
 
@@ -164,10 +165,15 @@ func _create_terrain() -> void:
 
 
 func _add_terrain_vertex(surface: SurfaceTool, vertex: Vector3) -> void:
-	var slope_tint := clampf((vertex.y - 1.0) / 7.0, 0.0, 1.0)
-	var color := Color(0.19, 0.34, 0.16).lerp(Color(0.43, 0.43, 0.29), slope_tint)
-	if vertex.y > 5.3:
-		color = color.lerp(Color(0.48, 0.47, 0.41), 0.35)
+	var elevation_tint := clampf((vertex.y - 1.0) / 8.0, 0.0, 1.0)
+	var patch_noise := terrain_noise.get_noise_2d(vertex.x * 0.42 + 170.0, vertex.z * 0.42 - 93.0)
+	var moisture := clampf(0.5 + patch_noise * 0.5, 0.0, 1.0)
+	var grass_color := Color(0.16, 0.31, 0.14).lerp(Color(0.29, 0.39, 0.18), moisture)
+	var dry_color := Color(0.38, 0.36, 0.23)
+	var color := grass_color.lerp(dry_color, clampf((0.28 - moisture) * 1.4, 0.0, 0.55))
+	color = color.lerp(Color(0.43, 0.43, 0.38), elevation_tint * 0.72)
+	if vertex.y > 6.5:
+		color = color.lerp(Color(0.55, 0.54, 0.48), 0.38)
 	surface.set_color(color)
 	surface.add_vertex(vertex)
 
@@ -335,6 +341,7 @@ func _create_vegetation() -> void:
 	forest_root.add_child(crowns)
 
 	_create_grass()
+	_create_shrubs()
 
 
 func _create_grass() -> void:
@@ -387,6 +394,123 @@ func _create_grass() -> void:
 	grass_instance.name = "GrassClumps"
 	grass_instance.multimesh = grass_multimesh
 	add_child(grass_instance)
+
+
+
+func _create_shrubs() -> void:
+	var shrub_mesh := SphereMesh.new()
+	shrub_mesh.radius = 1.0
+	shrub_mesh.height = 1.55
+	shrub_mesh.radial_segments = 8
+	shrub_mesh.rings = 5
+	var shrub_material := StandardMaterial3D.new()
+	shrub_material.albedo_color = Color.WHITE
+	shrub_material.roughness = 1.0
+	shrub_mesh.material = shrub_material
+
+	var shrub_multimesh := MultiMesh.new()
+	shrub_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	shrub_multimesh.use_colors = true
+	shrub_multimesh.mesh = shrub_mesh
+	var transforms: Array[Transform3D] = []
+	var colors: Array[Color] = []
+
+	var placed := 0
+	var attempts := 0
+	while placed < 72 and attempts < 72 * 10:
+		attempts += 1
+		var x := random.randf_range(-TERRAIN_SIZE * 0.46, TERRAIN_SIZE * 0.46)
+		var z := random.randf_range(-TERRAIN_SIZE * 0.46, TERRAIN_SIZE * 0.46)
+		var point := Vector2(x, z)
+		if _height_at(x, z) < 1.5:
+			continue
+		if Vector2(x + 13.0, z - 5.0).length() < 9.5 or _distance_to_river(point) < 3.0:
+			continue
+		var size_factor := random.randf_range(0.55, 1.05)
+		var yaw := random.randf_range(0.0, TAU)
+		var clump_offsets: Array[Vector3] = [
+			Vector3(0.0, 0.32, 0.0),
+			Vector3(-0.34, 0.25, 0.12),
+			Vector3(0.28, 0.28, -0.18)
+		]
+		for clump_index in range(clump_offsets.size()):
+			var offset: Vector3 = clump_offsets[clump_index] * size_factor
+			var clump_scale := Vector3(0.48, 0.48, 0.48) * size_factor
+			if clump_index > 0:
+				clump_scale *= 0.82
+			var basis := Basis(Vector3.UP, yaw + float(clump_index)).scaled(clump_scale)
+			transforms.append(Transform3D(basis, Vector3(x, _height_at(x, z), z) + offset))
+			var tint := Color(0.42, 0.60, 0.28)
+			if clump_index == 1:
+				tint = Color(0.34, 0.52, 0.24)
+			elif clump_index == 2:
+				tint = Color(0.51, 0.66, 0.31)
+			colors.append(tint)
+		placed += 1
+
+	shrub_multimesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		shrub_multimesh.set_instance_transform(index, transforms[index])
+		shrub_multimesh.set_instance_color(index, colors[index])
+
+	var shrubs := MultiMeshInstance3D.new()
+	shrubs.name = "Shrubs"
+	shrubs.multimesh = shrub_multimesh
+	add_child(shrubs)
+
+
+func _create_reeds() -> void:
+	var reed_mesh := CylinderMesh.new()
+	reed_mesh.top_radius = 0.012
+	reed_mesh.bottom_radius = 0.035
+	reed_mesh.height = 0.95
+	reed_mesh.radial_segments = 5
+	var reed_material := StandardMaterial3D.new()
+	reed_material.albedo_color = Color.WHITE
+	reed_material.roughness = 1.0
+	reed_mesh.material = reed_material
+
+	var reed_multimesh := MultiMesh.new()
+	reed_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	reed_multimesh.use_colors = true
+	reed_multimesh.mesh = reed_mesh
+	var transforms: Array[Transform3D] = []
+	var colors: Array[Color] = []
+
+	for clump_index in range(28):
+		var segment_index := random.randi_range(0, RIVER_POINTS.size() - 2)
+		var start: Vector2 = RIVER_POINTS[segment_index]
+		var finish: Vector2 = RIVER_POINTS[segment_index + 1]
+		var tangent := (finish - start).normalized()
+		var bank_direction := Vector2(-tangent.y, tangent.x)
+		var center := start.lerp(finish, random.randf_range(0.12, 0.88))
+		var bank_side := -1.0 if random.randf() < 0.5 else 1.0
+		center += bank_direction * bank_side * random.randf_range(1.35, 2.2)
+		if Vector2(center.x + 13.0, center.y - 5.0).length() < 8.5:
+			continue
+		for reed_index in range(4):
+			var x := center.x + random.randf_range(-0.3, 0.3)
+			var z := center.y + random.randf_range(-0.3, 0.3)
+			var height := random.randf_range(0.72, 1.12)
+			var yaw := random.randf_range(0.0, TAU)
+			var tilt := random.randf_range(-0.12, 0.12)
+			var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
+			basis = basis.scaled(Vector3.ONE * height)
+			transforms.append(Transform3D(basis, Vector3(x, _height_at(x, z) + 0.42, z)))
+			var reed_tint := Color(0.48, 0.55, 0.27)
+			if reed_index % 2 == 0:
+				reed_tint = Color(0.62, 0.61, 0.33)
+			colors.append(reed_tint)
+
+	reed_multimesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		reed_multimesh.set_instance_transform(index, transforms[index])
+		reed_multimesh.set_instance_color(index, colors[index])
+
+	var reeds := MultiMeshInstance3D.new()
+	reeds.name = "RiverbankReeds"
+	reeds.multimesh = reed_multimesh
+	add_child(reeds)
 
 
 func _create_rocks() -> void:
