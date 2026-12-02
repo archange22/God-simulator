@@ -1518,6 +1518,8 @@ func _draw_villager(villager) -> void:
 		Vector2((race_index * 2 + frame_index) * 16, direction_index * 20),
 		Vector2(16, 20)
 	)
+	# A compact ground shadow anchors each sprite without adding scene nodes.
+	draw_rect(Rect2(villager.position + Vector2(-6.0, 5.0), Vector2(12.0, 3.0)), Color(0.12, 0.16, 0.12, 0.28))
 	var destination := Rect2(villager.position - Vector2(16, 32), Vector2(32, 40))
 	draw_texture_rect_region(villager_atlas, destination, source, Color.WHITE, false, true)
 	_draw_villager_action(villager)
