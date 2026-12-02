@@ -5,7 +5,7 @@
 </p>
 
 
-A god-game and autonomous civilization simulator for Android and PC, built with Godot 4. The default startup now opens a **full 3D stylized environment blockout**. The previous 2D pixel-art world is isolated under `legacy_2d/` as a migration reference. The approved target remains a full 3D civilization simulator; the settlement and simulation systems still need to be connected to the 3D presentation.
+Lost World is a 3D human-world simulation for Android and PC, built with Godot 4. The first playable stage begins with a small group of men in an unfamiliar natural environment. They have no predefined social organisation or prior knowledge: they must explore, observe, remember and learn. The previous 2D prototype is isolated under `legacy_2d/` as a historical reference.
 
 > **Project status:** the full 3D migration and the advanced civilization systems described below are design targets, not claims that they are already implemented. Existing prototype features and limitations are documented separately.
 
@@ -22,7 +22,15 @@ This is a **concept map**, not final world data. Coastlines, elevations, river n
 
 Lost World is intended to become a persistent, systemic world simulator inspired at a high level by civilization-building fantasy fiction, including *Nebula's Civilization*. It will use an original setting, original peoples, characters, cultures, events, mechanics and visual identity; it will not reproduce the webtoon or novel's plot or protected expression.
 
-The player acts as a deity observing and influencing a world. Civilizations must continue to make decisions and change even when the player does nothing. The central goal is **emergent history**: events should arise from population, resources, geography, institutions, technology, leadership, culture and relationships rather than from a fixed campaign script.
+The player acts as a deity observing and influencing a world. At the beginning, there is no established civilization: individuals start without professions, families, villages, buildings, an economy or organised technology. They must discover their environment through their own experience. The long-term goal is **emergent history**: any later social organisation, techniques and institutions must arise from actions, experiments, observation, memory and knowledge sharing—not be granted at the start or switched on by a scripted progression.
+
+## First playable stage — autonomous exploration
+
+The active prototype begins with five human characters in a natural 3D environment. They move without direct player orders, keep individual memories of places they have visited, discover nearby environmental features and favour less familiar locations when choosing where to go next.
+
+The initial experience deliberately contains no jobs, work assignments, families, parents, children, villages, houses, buildings, resource collection, storage, money, trade or pre-existing civilization. These are not starting systems. The prototype only establishes autonomous movement, individual observation and simple experience-based exploration.
+
+See [the autonomous exploration specification](docs/AUTONOMOUS_EXPLORATION.md) for the implemented scope and known limitations.
 
 ## Recommended team structure
 
@@ -278,6 +286,8 @@ Civilizations must not all begin at the same development level. Their starting c
 A civilization may be technologically advanced in one field and weak in another. For example, strong metallurgy does not automatically imply advanced agriculture, medicine, navigation, administration or magic. Starting advantages must have trade-offs and remain grounded in the generated world.
 
 ## Autonomous civilizations and emergent history
+
+This section describes a long-term design direction, not the initial game state. The first stage starts with individuals who have none of these institutions or systems. Any later development must emerge through simulated discoveries and behaviour and will be added only after the early exploration prototype is validated.
 
 Civilizations should continue to function without direct player intervention. Their development should result from connected simulation systems rather than arbitrary level-ups.
 
