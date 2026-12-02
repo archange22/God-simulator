@@ -299,7 +299,6 @@ func _create_vegetation() -> void:
 		var scale_factor := random.randf_range(0.72, 1.38)
 		var yaw := random.randf_range(0.0, TAU)
 		var trunk_basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_factor)
-		var crown_basis := Basis(Vector3.UP, yaw).scaled(Vector3(1.0, 1.25, 1.0) * scale_factor)
 		trunk_transforms.append(Transform3D(trunk_basis, Vector3(x, height + 1.1 * scale_factor, z)))
 
 		var central_offset := Vector3(0.0, 2.38, 0.0)
