@@ -554,3 +554,19 @@ Chaque maison possède un chef et peut avoir un héritier désigné. La successi
 Pour permettre le renouvellement des lignées, de nouveaux foyers indépendants peuvent immigrer environ tous les dix ans dans un village disposant d'une place libre et de réserves alimentaires suffisantes. Les maisons reçoivent une bannière familiale ; les foyers plus grands ajoutent une extension, et les lignées anciennes obtiennent des détails architecturaux distinctifs. Ce sont des couches visuelles procédurales, pas encore des maisons individuelles possédées avec inventaire et titres fonciers.
 
 Les décès sont actuellement limités à la fin de la durée de vie naturelle. Il n'y a pas encore de maladie, d'accident, de succession de propriétés privées, de titre royal politique, de tombe ou de cérémonie funéraire. Les données de dynastie existent en mémoire pendant la session ; la sauvegarde/chargement du monde et de sa chronique historique reste à développer.
+
+
+## First 3D environment prototype
+
+An isolated Godot 3D scene has been added at `scenes/world/environment_3d_prototype.tscn`, driven by `scripts/world/environment_3d_prototype.gd`. It is a technical blockout for the first natural environment, not the final art pass.
+
+Current prototype contents:
+- Seeded procedural rolling terrain with vertex-colour variation.
+- A small lake basin and a water surface.
+- Instanced low-cost tree and rock meshes.
+- Procedural sky, ambient light and directional sunlight with shadows.
+- A free-look camera with keyboard movement, right-mouse rotation and mouse-wheel zoom.
+
+To inspect it in Godot 4.7, open the project, open `scenes/world/environment_3d_prototype.tscn`, then run the current scene (F6). The existing 2D main scene remains unchanged; this prototype is intentionally not wired into the game's startup scene yet.
+
+Known limitations of this first pass: no river, terrain collision/navigation, mobile touch camera controls, detailed anime-style assets, biome transitions, chunk streaming, or device performance validation. These are subsequent tasks. No Godot runtime test has been performed as part of this repository change.
