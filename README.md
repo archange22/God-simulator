@@ -232,7 +232,7 @@ Acceptance criteria:
 
 ### Staffing sequence
 
-Do not recruit all eight roles at once unless the budget and workload justify it. Start with the project director, lead Godot programmer, simulation programmer and a 3D environment artist. Add the procedural-world specialist when world generation becomes a production task, the character animator when the 2.5D vertical slice is stable, the UI/UX specialist as core screens are defined, and dedicated QA before the project expands to longer simulations and external builds.
+Do not recruit all eight roles at once unless the budget and workload justify it. Start with the project director, lead Godot programmer, simulation programmer and a 3D environment artist. Add the procedural-world specialist when world generation becomes a production task, the character animator when the first 3D vertical slice is stable, the UI/UX specialist as core screens are defined, and dedicated QA before the project expands to longer simulations and external builds.
 
 For a small team, some roles can be combined temporarily. Do not combine technical architecture and QA sign-off into an unchecked single-person process for release builds.
 
@@ -317,7 +317,7 @@ Knowledge may spread through trade, migration, education, diplomacy, conquest or
 3. Do not describe code as runtime-verified until it has been run in the target Godot version.
 4. Validate both desktop and real Android hardware; headless CI is necessary but does not replace visual or device testing.
 5. Build simulation depth before expanding visual complexity indiscriminately.
-6. Keep the 2.5D renderer replaceable and avoid coupling simulation rules to visual nodes.
+6. Keep the full 3D presentation layer replaceable and avoid coupling simulation rules to visual nodes.
 7. Prefer deterministic seeded generation and reproducible bug reports.
 8. Profile before optimizing and define measurable population, frame-time and memory targets.
 
@@ -325,13 +325,13 @@ Knowledge may spread through trade, migration, education, diplomacy, conquest or
 
 1. Audit and stabilize the existing 2D prototype; record current technical debt and runtime status.
 2. Define stable simulation/world data contracts and versioned persistence.
-3. Build a small 2.5D vertical slice: terrain, one settlement, buildings, inhabitants, camera and mobile/desktop controls.
+3. Build a small full 3D vertical slice: terrain, one settlement, buildings, inhabitants, camera and mobile/desktop controls.
 4. Add procedural continent generation and asymmetric civilization starting conditions.
 5. Implement autonomous demographic, economic and technological simulation.
 6. Add culture, politics, diplomacy, faith and event-driven historical chronicle.
 7. Add multi-century persistence, dynasties, migration, state formation, decline and recovery.
 8. Expand visual content, animation, lighting, world streaming and performance.
-9. Evaluate a full-3D presentation using the same simulation and world data; do not promise a date until a validated 2.5D baseline exists.
+9. Expand the full-3D presentation using the same simulation and world data; do not promise a date until the first 3D vertical slice is validated.
 
 ## Inspiration and originality
 
@@ -379,7 +379,7 @@ Current scene features:
 
 ## Current prototype and design direction
 
-The current implementation described below is an early 2D pixel-art prototype. It is not yet the target 2.5D renderer. The existing simulation and gameplay work should be audited before deciding which systems can be retained, adapted or replaced.
+The current implementation described below is an early 2D pixel-art prototype. It is not yet the target full 3D renderer. The existing simulation and gameplay work should be audited before deciding which systems can be retained, adapted or replaced.
 
 
 Lost World takes broad inspiration from fantasy civilization-building: a player acting as a distant deity, peoples with distinct cultures, faith as a resource, influential mortal leaders, and societies that develop through their own decisions. The setting, characters, names, events, mechanics and visual identity remain original; this project does not reproduce the webtoon.
