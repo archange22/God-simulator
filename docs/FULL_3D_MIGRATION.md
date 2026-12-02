@@ -1,7 +1,7 @@
 # Lost World — Full 3D migration decision
 
 **Decision date:** 2026-12-02  
-**Status:** approved product direction; implementation not started  
+**Status:** approved product direction; isolated environment prototype in progress  
 **Engine target:** Godot 4.7  
 **Platforms:** Android and PC
 
@@ -21,7 +21,8 @@ This decision does not mean the current prototype has already been converted. Th
 - A strategic camera with pan, zoom and rotation; optional tilt/orbit limits and a readable high-level overview.
 - Close inspection camera framing for inhabitants, buildings and local events.
 - Android touch controls and PC mouse/keyboard controls with equivalent gameplay actions.
-- Stylized, coherent materials and silhouettes; visual quality must be balanced against mobile frame-time, memory, thermal and battery budgets.
+- Original anime semi-realistic art direction: expressive stylized characters, believable natural environments, grounded architecture, coherent materials and controlled colors. See [VISUAL_STYLE_GUIDE.md](VISUAL_STYLE_GUIDE.md).
+- Visual quality must be balanced against mobile frame-time, memory, thermal and battery budgets.
 
 ## 3. Rendering decision — do not switch blindly
 
@@ -86,8 +87,9 @@ Do not port the current pixel-art drawing code into the 3D renderer. Replace vis
 **Exit gate:** a headless test can advance a settlement without loading any 2D or 3D scene.
 
 ### Phase C — 3D technical prototype
-- Create a separate 3D test scene and a benchmark terrain patch.
-- Implement a 3D camera, terrain mesh, water, a small set of trees/rocks, one building and one rigged character.
+- A separate scene now exists at `scenes/world/environment_3d_prototype.tscn`; it currently contains seeded rolling terrain, terrain collision, a lake, a winding river mesh, MultiMesh vegetation/rocks, procedural sky and a free-look camera.
+- Continue with touch camera controls, water/foliage refinement, biome transitions, terrain chunking and performance profiling.
+- Add one modular building and one rigged character.
 - Test picking, navigation, shadows, material complexity, visibility and LOD.
 - Compare Mobile and Compatibility renderers on representative hardware before choosing the production renderer.
 
@@ -131,8 +133,8 @@ The feasible route is a sequence of small, measurable milestones. A polished con
 
 ## 8. Immediate next tasks
 
-1. Fix and verify the current CI parse errors.
-2. Update README and refactor plan to make full 3D the single target.
-3. Complete source/data-flow inventory and simulation contracts.
-4. Build the isolated 3D benchmark scene without deleting the current prototype.
-5. Select the renderer only after Android/PC measurements.
+1. Re-run and verify CI after the recent Godot 4.7 typing fixes and 3D prototype changes.
+2. Validate the isolated environment scene in Godot 4.7; no runtime or device validation is claimed yet.
+3. Add touch camera controls and refine the river, lake, ground cover and tree silhouettes.
+4. Add one original modular building and a rigged character to establish visual scale.
+5. Profile the same benchmark on representative Android and PC hardware before selecting the production renderer.
