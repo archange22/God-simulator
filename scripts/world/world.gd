@@ -272,7 +272,7 @@ func _get_nearest_resource_node(villager, resource_type: String) -> Dictionary:
 		if str(node.get("type", "")) != resource_type:
 			continue
 		var node_position: Vector2 = node["position"]
-		var distance := villager.position.distance_squared_to(node_position)
+		var distance: float = villager.position.distance_squared_to(node_position)
 		if float(node.get("amount", 0.0)) >= 0.5:
 			if distance < available_distance:
 				available_distance = distance
@@ -1407,7 +1407,7 @@ func _draw_chimney_smoke(origin: Vector2, house_index: int) -> void:
 		var drift := sin(age * 1.8 + phase_seed * 0.7) * 1.8 + age * 1.2
 		var rise := age * 3.5
 		var alpha := 0.22 * (1.0 - age / 2.4)
-		var puff_size := 2.0 + floor(age)
+		var puff_size: float = 2.0 + floor(age)
 		var smoke_color := Color(0.78, 0.82, 0.79, alpha)
 		draw_rect(Rect2(origin + Vector2(drift, -rise), Vector2(puff_size, puff_size)), smoke_color)
 
@@ -1546,14 +1546,14 @@ func _draw_villager_action(villager) -> void:
 	if action.is_empty() or action == "idle" or action == "carry":
 		return
 	var phase := sin(water_time * 10.0 + float(villager.identifier) * 1.7)
-	var hand := villager.position + Vector2(23.0, -18.0)
+	var hand: Vector2 = villager.position + Vector2(23.0, -18.0)
 	match action:
 		"chopping":
-			var axe_tip := hand + Vector2(7.0 + phase * 4.0, -9.0 + absf(phase) * 3.0)
+			var axe_tip: Vector2 = hand + Vector2(7.0 + phase * 4.0, -9.0 + absf(phase) * 3.0)
 			draw_line(hand, axe_tip, Color("#765239"), 2.0)
 			draw_rect(Rect2(axe_tip + Vector2(-2.0, -2.0), Vector2(6.0, 3.0)), Color("#b7c1b1"))
 		"cultivating":
-			var hoe_tip := hand + Vector2(8.0 + phase * 3.0, 5.0)
+			var hoe_tip: Vector2 = hand + Vector2(8.0 + phase * 3.0, 5.0)
 			draw_line(hand, hoe_tip, Color("#765239"), 2.0)
 			draw_line(hoe_tip, hoe_tip + Vector2(5, 0), Color("#c0b99f"), 2.0)
 			draw_rect(Rect2(villager.position + Vector2(24, -4), Vector2(3, 3)), Color("#9ac66b"))
@@ -1568,7 +1568,7 @@ func _draw_villager_action(villager) -> void:
 			draw_line(hand, hand + Vector2(7.0, -7.0 + phase * 3.0), Color("#765239"), 3.0)
 			draw_rect(Rect2(villager.position + Vector2(28, -9), Vector2(5, 3)), Color("#b7c1b1"))
 		"mining":
-			var pick_tip := hand + Vector2(9.0, -8.0 + phase * 3.0)
+			var pick_tip: Vector2 = hand + Vector2(9.0, -8.0 + phase * 3.0)
 			draw_line(hand, pick_tip, Color("#765239"), 2.0)
 			draw_line(pick_tip + Vector2(-4, -2), pick_tip + Vector2(5, 2), Color("#b7c1b1"), 2.0)
 		"trading":
