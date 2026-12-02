@@ -16,11 +16,11 @@ Transform the current 2D pixel-art prototype into a maintainable civilization si
 - Individually simulated nearby inhabitants and aggregated distant populations.
 - Autonomous settlements, families, dynasties, economies and technologies.
 - Causal historical events and a persistent world chronicle.
-- A stylized 2.5D/isometric presentation with a future path to full 3D.
+- A full 3D presentation with an optional isometric-style strategic camera.
 - Reliable Android touch controls and PC mouse/keyboard controls.
 - Versioned save/load and reproducible seeded worlds.
 
-The refactor must not attempt to deliver every planned system at once. First deliver a stable vertical slice: one generated region, one settlement, a small population, functional resource loops, inspectable inhabitants, save/load, and the 2.5D camera.
+The refactor must not attempt to deliver every planned system at once. First deliver a stable vertical slice: one generated region, one settlement, a small population, functional resource loops, inspectable inhabitants, save/load, and the full 3D camera.
 
 ## 2. Preliminary inspection of the current repository
 
