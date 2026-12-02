@@ -3,10 +3,14 @@
 **Status:** preparation and preliminary source inspection  
 **Target engine:** Godot 4.7  
 **Target platforms:** Android and PC  
-**Target presentation:** full 3D stylized world, renderer-independent simulation  
+**Target presentation:** original anime semi-realistic full 3D world, renderer-independent simulation  
 **Branch:** main
 
 > This document is a plan, not a claim that the refactor or runtime validation has already been completed. The existing 2D prototype must remain recoverable until the replacement vertical slice passes its acceptance tests.
+
+## Visual direction
+
+The approved art direction is anime semi-realistic 3D: expressive, stylized original characters; believable natural environments; grounded architecture; and coherent materials and lighting. The first environment prototype is isolated from the 2D main scene. The art rules and provisional scale conventions are maintained in [docs/VISUAL_STYLE_GUIDE.md](VISUAL_STYLE_GUIDE.md).
 
 ## 1. Refactor objective
 
@@ -16,7 +20,7 @@ Transform the current 2D pixel-art prototype into a maintainable civilization si
 - Individually simulated nearby inhabitants and aggregated distant populations.
 - Autonomous settlements, families, dynasties, economies and technologies.
 - Causal historical events and a persistent world chronicle.
-- A full 3D presentation with an optional isometric-style strategic camera.
+- An original anime semi-realistic full 3D presentation with an optional isometric-style strategic camera.
 - Reliable Android touch controls and PC mouse/keyboard controls.
 - Versioned save/load and reproducible seeded worlds.
 
