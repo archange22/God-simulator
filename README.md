@@ -5,7 +5,7 @@
 </p>
 
 
-A god-game and autonomous civilization simulator for Android and PC, built with Godot 4. The current repository contains a 2D pixel-art prototype. The approved target is a **full 3D stylized civilization simulator** for Android and PC. The strategic camera may offer an isometric-style preset, but terrain, buildings, vegetation and inhabitants will be genuine 3D content.
+A god-game and autonomous civilization simulator for Android and PC, built with Godot 4. The default startup now opens a **full 3D stylized environment blockout**. The previous 2D pixel-art world is isolated under `legacy_2d/` as a migration reference. The approved target remains a full 3D civilization simulator; the settlement and simulation systems still need to be connected to the 3D presentation.
 
 > **Project status:** the full 3D migration and the advanced civilization systems described below are design targets, not claims that they are already implemented. Existing prototype features and limitations are documented separately.
 
