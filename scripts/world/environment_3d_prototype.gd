@@ -253,7 +253,7 @@ func _create_vegetation() -> void:
 	crown_mesh.radial_segments = 10
 	crown_mesh.rings = 6
 	var crown_material := StandardMaterial3D.new()
-	crown_material.albedo_color = Color(0.15, 0.31, 0.13)
+	crown_material.albedo_color = Color.WHITE
 	crown_material.roughness = 1.0
 	crown_mesh.material = crown_material
 
@@ -266,10 +266,12 @@ func _create_vegetation() -> void:
 	trunk_multimesh.mesh = trunk_mesh
 	var crown_multimesh := MultiMesh.new()
 	crown_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	crown_multimesh.use_colors = true
 	crown_multimesh.mesh = crown_mesh
 
 	var trunk_transforms: Array[Transform3D] = []
 	var crown_transforms: Array[Transform3D] = []
+	var crown_colors: Array[Color] = []
 	var placed := 0
 	var attempts := 0
 	while placed < TREE_COUNT and attempts < TREE_COUNT * 12:
@@ -290,14 +292,35 @@ func _create_vegetation() -> void:
 		var trunk_basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_factor)
 		var crown_basis := Basis(Vector3.UP, yaw).scaled(Vector3(1.0, 1.25, 1.0) * scale_factor)
 		trunk_transforms.append(Transform3D(trunk_basis, Vector3(x, height + 1.1 * scale_factor, z)))
-		crown_transforms.append(Transform3D(crown_basis, Vector3(x, height + 2.35 * scale_factor, z)))
+
+		var central_offset := Vector3(0.0, 2.38, 0.0)
+		var left_offset := Vector3(-0.62, 2.12, 0.12)
+		var right_offset := Vector3(0.56, 2.18, -0.18)
+		var central_scale := Vector3(0.92, 1.05, 0.92)
+		var side_scale := Vector3(0.66, 0.76, 0.68)
+		var cluster_offsets: Array[Vector3] = [central_offset, left_offset, right_offset]
+		var cluster_scales: Array[Vector3] = [central_scale, side_scale, side_scale]
+		var cluster_colors: Array[Color] = [
+			Color(0.58, 0.75, 0.40),
+			Color(0.47, 0.66, 0.33),
+			Color(0.64, 0.79, 0.44)
+		]
+		for cluster_index in range(3):
+			var offset: Vector3 = cluster_offsets[cluster_index]
+			var local_scale: Vector3 = cluster_scales[cluster_index] * scale_factor
+			var cluster_basis := Basis(Vector3.UP, yaw + float(cluster_index) * 0.8).scaled(local_scale)
+			var cluster_position := Vector3(x, height, z) + Basis(Vector3.UP, yaw) * (offset * scale_factor)
+			crown_transforms.append(Transform3D(cluster_basis, cluster_position))
+			crown_colors.append(cluster_colors[cluster_index])
 		placed += 1
 
 	trunk_multimesh.instance_count = placed
-	crown_multimesh.instance_count = placed
+	crown_multimesh.instance_count = crown_transforms.size()
 	for index in range(placed):
 		trunk_multimesh.set_instance_transform(index, trunk_transforms[index])
+	for index in range(crown_transforms.size()):
 		crown_multimesh.set_instance_transform(index, crown_transforms[index])
+		crown_multimesh.set_instance_color(index, crown_colors[index])
 
 	var trunks := MultiMeshInstance3D.new()
 	trunks.name = "TreeTrunks"
@@ -326,7 +349,6 @@ func _create_grass() -> void:
 	grass_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	grass_multimesh.use_colors = true
 	grass_multimesh.mesh = blade_mesh
-	grass_multimesh.instance_count = GRASS_COUNT
 
 	var grass_transforms: Array[Transform3D] = []
 	var grass_colors: Array[Color] = []
