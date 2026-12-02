@@ -751,8 +751,8 @@ func get_demographic_data(villagers: Array, settlements: Array[Dictionary]) -> D
 				deceased_count += 1
 		var head_id := int(dynasty.get("current_head_id", -1))
 		var heir_id := int(dynasty.get("heir_id", -1))
-		var head := _find_villager_by_id(villagers, head_id)
-		var heir := _find_villager_by_id(villagers, heir_id)
+		var head: Variant = _find_villager_by_id(villagers, head_id)
+		var heir: Variant = _find_villager_by_id(villagers, heir_id)
 		dynasty_rows.append({
 			"family_id": family_id,
 			"family_name": str(dynasty.get("family_name", "Maison inconnue")),
@@ -908,7 +908,7 @@ func resolve_villager_logistics(villager, resource_nodes: Array[Dictionary], set
 			settlement_economies[villager.settlement_name] = stock
 			if not village.is_empty():
 				village["delivered_total"] = float(village.get("delivered_total", 0.0)) + delivered
-			var settlement_name := villager.settlement_name
+			var settlement_name: String = str(villager.settlement_name)
 			villager._remember("J'ai livré " + resource + " au dépôt.")
 			_register_construction(settlement_name + " reçoit " + str(snappedf(delivered, 0.1)) + " de " + resource + ".")
 		villager.carried_amount = 0.0
