@@ -6,9 +6,23 @@ extends Node3D
 
 const TERRAIN_SIZE := 84.0
 const TERRAIN_RESOLUTION := 72
-const TREE_COUNT := 115
-const ROCK_COUNT := 32
-const WATER_LEVEL := 1.0
+const TREE_COUNT := 145
+const GRASS_COUNT := 1100
+const ROCK_COUNT := 38
+const RIVER_WIDTH := 2.15
+const RIVER_POINTS := PackedVector2Array([
+	Vector2(-38.0, 34.0),
+	Vector2(-31.0, 25.0),
+	Vector2(-25.0, 17.0),
+	Vector2(-20.0, 9.0),
+	Vector2(-15.0, 3.0),
+	Vector2(-9.0, -3.0),
+	Vector2(-4.0, -10.0),
+	Vector2(5.0, -16.0),
+	Vector2(15.0, -22.0),
+	Vector2(26.0, -29.0),
+	Vector2(37.0, -37.0)
+])
 
 var terrain_noise := FastNoiseLite.new()
 var camera: Camera3D
@@ -74,13 +88,32 @@ func _create_lighting() -> void:
 	add_child(sun)
 
 
+func _distance_to_river(point: Vector2) -> float:
+	var nearest_squared := INF
+	for index in range(RIVER_POINTS.size() - 1):
+		var start: Vector2 = RIVER_POINTS[index]
+		var finish: Vector2 = RIVER_POINTS[index + 1]
+		var segment := finish - start
+		var segment_length_squared := segment.length_squared()
+		if segment_length_squared <= 0.0001:
+			continue
+		var amount := clampf((point - start).dot(segment) / segment_length_squared, 0.0, 1.0)
+		var closest := start + segment * amount
+		nearest_squared = minf(nearest_squared, point.distance_squared_to(closest))
+	return sqrt(nearest_squared)
+
+
 func _height_at(x: float, z: float) -> float:
 	var broad := terrain_noise.get_noise_2d(x, z) * 3.8
 	var detail := terrain_noise.get_noise_2d(x * 2.3 + 91.0, z * 2.3 - 47.0) * 0.8
 	var lake_distance := Vector2(x + 13.0, z - 5.0).length()
 	var lake_basin := exp(-lake_distance * lake_distance / 115.0) * 3.4
+	var river_distance := _distance_to_river(Vector2(x, z))
+	var river_channel := exp(-pow(river_distance / 2.7, 2.0)) * 2.7
+	# Let the river enter the lake without carving a second, deeper basin through it.
+	river_channel *= clampf(lake_distance / 8.0, 0.0, 1.0)
 	var valley := exp(-pow((z + 19.0) / 8.0, 2.0)) * 1.2
-	return 2.4 + broad + detail - lake_basin - valley
+	return 2.4 + broad + detail - lake_basin - river_channel - valley
 
 
 func _create_terrain() -> void:
@@ -113,10 +146,18 @@ func _create_terrain() -> void:
 	terrain_material.roughness = 1.0
 	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	terrain_mesh.surface_set_material(0, terrain_material)
+	var terrain_body := StaticBody3D.new()
+	terrain_body.name = "TerrainBody"
 	var terrain_instance := MeshInstance3D.new()
 	terrain_instance.name = "ProceduralTerrain"
 	terrain_instance.mesh = terrain_mesh
-	add_child(terrain_instance)
+	terrain_body.add_child(terrain_instance)
+
+	var terrain_collision := CollisionShape3D.new()
+	terrain_collision.name = "TerrainCollision"
+	terrain_collision.shape = terrain_mesh.create_trimesh_shape()
+	terrain_body.add_child(terrain_collision)
+	add_child(terrain_body)
 
 
 func _add_terrain_vertex(surface: SurfaceTool, vertex: Vector3) -> void:
@@ -129,20 +170,70 @@ func _add_terrain_vertex(surface: SurfaceTool, vertex: Vector3) -> void:
 
 
 func _create_water() -> void:
-	var water_mesh := PlaneMesh.new()
-	water_mesh.size = Vector2(13.5, 10.5)
 	var water_material := StandardMaterial3D.new()
-	water_material.albedo_color = Color(0.10, 0.39, 0.55, 0.82)
+	water_material.albedo_color = Color(0.12, 0.43, 0.62, 0.84)
 	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water_material.roughness = 0.18
-	water_material.metallic = 0.08
+	water_material.roughness = 0.16
+	water_material.metallic = 0.12
 	water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	water_mesh.material = water_material
+
+	var lake_mesh := SphereMesh.new()
+	lake_mesh.radius = 1.0
+	lake_mesh.height = 0.12
+	lake_mesh.radial_segments = 48
+	lake_mesh.rings = 12
+	lake_mesh.material = water_material
 	var lake := MeshInstance3D.new()
 	lake.name = "Lake"
-	lake.mesh = water_mesh
-	lake.position = Vector3(-13.0, WATER_LEVEL, 5.0)
+	lake.mesh = lake_mesh
+	lake.position = Vector3(-13.0, _height_at(-13.0, 5.0) + 0.38, 5.0)
+	lake.scale = Vector3(6.6, 1.0, 4.9)
+	lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lake)
+
+	_create_river(water_material)
+
+
+func _create_river(water_material: StandardMaterial3D) -> void:
+	var river_points: Array[Vector2] = []
+	for segment_index in range(RIVER_POINTS.size() - 1):
+		var start: Vector2 = RIVER_POINTS[segment_index]
+		var finish: Vector2 = RIVER_POINTS[segment_index + 1]
+		for sample_index in range(6):
+			var amount := float(sample_index) / 6.0
+			river_points.append(start.lerp(finish, amount))
+	river_points.append(RIVER_POINTS[RIVER_POINTS.size() - 1])
+
+	var river_surface := SurfaceTool.new()
+	river_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in range(river_points.size() - 1):
+		var current := river_points[index]
+		var following := river_points[index + 1]
+		var tangent := (following - current).normalized()
+		var side := Vector2(-tangent.y, tangent.x) * (RIVER_WIDTH * 0.5)
+		var left_a := current + side
+		var right_a := current - side
+		var left_b := following + side
+		var right_b := following - side
+		var a := Vector3(left_a.x, _height_at(left_a.x, left_a.y) + 0.28, left_a.y)
+		var b := Vector3(right_a.x, _height_at(right_a.x, right_a.y) + 0.28, right_a.y)
+		var c := Vector3(left_b.x, _height_at(left_b.x, left_b.y) + 0.28, left_b.y)
+		var d := Vector3(right_b.x, _height_at(right_b.x, right_b.y) + 0.28, right_b.y)
+		river_surface.add_vertex(a)
+		river_surface.add_vertex(b)
+		river_surface.add_vertex(c)
+		river_surface.add_vertex(c)
+		river_surface.add_vertex(b)
+		river_surface.add_vertex(d)
+
+	river_surface.generate_normals()
+	var river_mesh := river_surface.commit()
+	river_mesh.surface_set_material(0, water_material)
+	var river := MeshInstance3D.new()
+	river.name = "River"
+	river.mesh = river_mesh
+	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(river)
 
 
 func _create_vegetation() -> void:
@@ -150,6 +241,7 @@ func _create_vegetation() -> void:
 	trunk_mesh.top_radius = 0.16
 	trunk_mesh.bottom_radius = 0.25
 	trunk_mesh.height = 2.2
+	trunk_mesh.radial_segments = 7
 	var trunk_material := StandardMaterial3D.new()
 	trunk_material.albedo_color = Color(0.25, 0.15, 0.09)
 	trunk_material.roughness = 1.0
@@ -158,6 +250,8 @@ func _create_vegetation() -> void:
 	var crown_mesh := SphereMesh.new()
 	crown_mesh.radius = 1.0
 	crown_mesh.height = 1.9
+	crown_mesh.radial_segments = 10
+	crown_mesh.rings = 6
 	var crown_material := StandardMaterial3D.new()
 	crown_material.albedo_color = Color(0.15, 0.31, 0.13)
 	crown_material.roughness = 1.0
@@ -167,67 +261,150 @@ func _create_vegetation() -> void:
 	forest_root.name = "Trees"
 	add_child(forest_root)
 
+	var trunk_multimesh := MultiMesh.new()
+	trunk_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	trunk_multimesh.mesh = trunk_mesh
+	var crown_multimesh := MultiMesh.new()
+	crown_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	crown_multimesh.mesh = crown_mesh
+
 	var placed := 0
 	var attempts := 0
-	while placed < TREE_COUNT and attempts < TREE_COUNT * 8:
+	while placed < TREE_COUNT and attempts < TREE_COUNT * 12:
 		attempts += 1
 		var x := random.randf_range(-TERRAIN_SIZE * 0.46, TERRAIN_SIZE * 0.46)
 		var z := random.randf_range(-TERRAIN_SIZE * 0.46, TERRAIN_SIZE * 0.46)
+		var point := Vector2(x, z)
 		var height := _height_at(x, z)
-		if height < 1.7 or Vector2(x + 13.0, z - 5.0).length() < 9.0:
+		if height < 1.7:
 			continue
-		if random.randf() < 0.28:
+		if Vector2(x + 13.0, z - 5.0).length() < 10.0:
 			continue
-		var tree := Node3D.new()
-		tree.position = Vector3(x, height, z)
-		tree.rotation.y = random.randf_range(0.0, TAU)
-		var scale_factor := random.randf_range(0.72, 1.35)
-		tree.scale = Vector3.ONE * scale_factor
-		var trunk := MeshInstance3D.new()
-		trunk.mesh = trunk_mesh
-		trunk.position.y = 1.05
-		tree.add_child(trunk)
-		var crown := MeshInstance3D.new()
-		crown.mesh = crown_mesh
-		crown.position.y = 2.35
-		crown.scale = Vector3(1.0, 1.25, 1.0)
-		tree.add_child(crown)
-		forest_root.add_child(tree)
+		if _distance_to_river(point) < 3.4 or random.randf() < 0.24:
+			continue
+
+		var scale_factor := random.randf_range(0.72, 1.38)
+		var yaw := random.randf_range(0.0, TAU)
+		var trunk_basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_factor)
+		var crown_basis := Basis(Vector3.UP, yaw).scaled(Vector3(1.0, 1.25, 1.0) * scale_factor)
+		trunk_multimesh.instance_count = placed + 1
+		crown_multimesh.instance_count = placed + 1
+		trunk_multimesh.set_instance_transform(
+			placed,
+			Transform3D(trunk_basis, Vector3(x, height + 1.1 * scale_factor, z))
+		)
+		crown_multimesh.set_instance_transform(
+			placed,
+			Transform3D(crown_basis, Vector3(x, height + 2.35 * scale_factor, z))
+		)
 		placed += 1
+
+	var trunks := MultiMeshInstance3D.new()
+	trunks.name = "TreeTrunks"
+	trunks.multimesh = trunk_multimesh
+	forest_root.add_child(trunks)
+	var crowns := MultiMeshInstance3D.new()
+	crowns.name = "TreeCanopies"
+	crowns.multimesh = crown_multimesh
+	forest_root.add_child(crowns)
+
+	_create_grass()
+
+
+func _create_grass() -> void:
+	var blade_mesh := CylinderMesh.new()
+	blade_mesh.top_radius = 0.008
+	blade_mesh.bottom_radius = 0.045
+	blade_mesh.height = 0.34
+	blade_mesh.radial_segments = 5
+	var grass_material := StandardMaterial3D.new()
+	grass_material.albedo_color = Color.WHITE
+	grass_material.roughness = 1.0
+	blade_mesh.material = grass_material
+
+	var grass_multimesh := MultiMesh.new()
+	grass_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	grass_multimesh.use_colors = true
+	grass_multimesh.mesh = blade_mesh
+	grass_multimesh.instance_count = GRASS_COUNT
+
+	var placed := 0
+	var attempts := 0
+	while placed < GRASS_COUNT and attempts < GRASS_COUNT * 5:
+		attempts += 1
+		var x := random.randf_range(-TERRAIN_SIZE * 0.47, TERRAIN_SIZE * 0.47)
+		var z := random.randf_range(-TERRAIN_SIZE * 0.47, TERRAIN_SIZE * 0.47)
+		var point := Vector2(x, z)
+		if _height_at(x, z) < 1.25:
+			continue
+		if Vector2(x + 13.0, z - 5.0).length() < 8.0 or _distance_to_river(point) < 1.8:
+			continue
+		var scale_factor := random.randf_range(0.65, 1.35)
+		var yaw := random.randf_range(0.0, TAU)
+		var basis := Basis(Vector3.UP, yaw).scaled(Vector3(scale_factor, scale_factor, scale_factor))
+		grass_multimesh.set_instance_transform(
+			placed,
+			Transform3D(basis, Vector3(x, _height_at(x, z) + 0.16, z))
+		)
+		var tint_roll := random.randf()
+		var tint := Color(0.56, 0.72, 0.38)
+		if tint_roll > 0.66:
+			tint = Color(0.43, 0.61, 0.29)
+		elif tint_roll < 0.18:
+			tint = Color(0.68, 0.75, 0.42)
+		grass_multimesh.set_instance_color(placed, tint)
+		placed += 1
+
+	grass_multimesh.instance_count = placed
+	var grass_instance := MultiMeshInstance3D.new()
+	grass_instance.name = "GrassClumps"
+	grass_instance.multimesh = grass_multimesh
+	add_child(grass_instance)
 
 
 func _create_rocks() -> void:
 	var rock_mesh := SphereMesh.new()
 	rock_mesh.radius = 0.8
 	rock_mesh.height = 1.1
+	rock_mesh.radial_segments = 8
+	rock_mesh.rings = 5
 	var rock_material := StandardMaterial3D.new()
 	rock_material.albedo_color = Color(0.39, 0.39, 0.36)
 	rock_material.roughness = 1.0
 	rock_mesh.material = rock_material
-	var rocks_root := Node3D.new()
-	rocks_root.name = "Rocks"
-	add_child(rocks_root)
 
-	for index in range(ROCK_COUNT):
+	var rock_multimesh := MultiMesh.new()
+	rock_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	rock_multimesh.mesh = rock_mesh
+	var placed := 0
+	var attempts := 0
+	while placed < ROCK_COUNT and attempts < ROCK_COUNT * 5:
+		attempts += 1
 		var x := random.randf_range(-TERRAIN_SIZE * 0.45, TERRAIN_SIZE * 0.45)
 		var z := random.randf_range(-TERRAIN_SIZE * 0.45, TERRAIN_SIZE * 0.45)
-		if Vector2(x + 13.0, z - 5.0).length() < 10.0:
+		var point := Vector2(x, z)
+		if Vector2(x + 13.0, z - 5.0).length() < 10.0 or _distance_to_river(point) < 2.0:
 			continue
-		var rock := MeshInstance3D.new()
-		rock.mesh = rock_mesh
-		rock.position = Vector3(x, _height_at(x, z) + 0.35, z)
-		rock.rotation = Vector3(
-			random.randf_range(-0.3, 0.3),
-			random.randf_range(0.0, TAU),
-			random.randf_range(-0.3, 0.3)
-		)
-		rock.scale = Vector3(
+		var rock_scale := Vector3(
 			random.randf_range(0.65, 1.5),
 			random.randf_range(0.5, 1.0),
 			random.randf_range(0.7, 1.4)
 		)
-		rocks_root.add_child(rock)
+		var yaw := random.randf_range(0.0, TAU)
+		var tilt := random.randf_range(-0.3, 0.3)
+		var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
+		basis = basis.scaled(rock_scale)
+		rock_multimesh.instance_count = placed + 1
+		rock_multimesh.set_instance_transform(
+			placed,
+			Transform3D(basis, Vector3(x, _height_at(x, z) + 0.35, z))
+		)
+		placed += 1
 
+	var rocks := MultiMeshInstance3D.new()
+	rocks.name = "Rocks"
+	rocks.multimesh = rock_multimesh
+	add_child(rocks)
 
 func _create_camera() -> void:
 	camera = Camera3D.new()
