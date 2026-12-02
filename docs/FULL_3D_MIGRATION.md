@@ -1,7 +1,7 @@
 # Lost World — Full 3D migration decision
 
 **Decision date:** 2026-12-02  
-**Status:** approved product direction; isolated environment prototype in progress  
+**Status:** approved product direction; 3D environment is now the default startup scene; gameplay integration remains in progress  
 **Engine target:** Godot 4.7  
 **Platforms:** Android and PC
 
@@ -11,7 +11,7 @@ Lost World is now a **full 3D game**. The previous 2.5D/isometric-only target is
 
 The game may still offer an isometric-like strategic camera preset, but this is only one camera mode. The world, terrain, vegetation, buildings, inhabitants, animals, effects and interactive objects are actual 3D scene content.
 
-This decision does not mean the current prototype has already been converted. The current main branch remains a 2D pixel-art prototype until the migration milestones below are completed.
+The project startup now opens a 3D environment scene. The previous 2D world scene, drawing script and pixel-art atlas generators have been moved under `legacy_2d/` as a recoverable reference. This is an initial presentation-layer migration only: population, economy, settlements, buildings and characters are not yet integrated into the active 3D world.
 
 ## 2. Visual and interaction target
 
@@ -87,7 +87,7 @@ Do not port the current pixel-art drawing code into the 3D renderer. Replace vis
 **Exit gate:** a headless test can advance a settlement without loading any 2D or 3D scene.
 
 ### Phase C — 3D technical prototype
-- A separate scene now exists at `scenes/world/environment_3d_prototype.tscn`; it currently contains seeded rolling terrain, terrain collision, a lake, a winding river mesh, MultiMesh vegetation/rocks, procedural sky and a free-look camera.
+- The active entry scene is `scenes/world/world_3d.tscn`, which runs `scripts/world/environment_3d_prototype.gd`. The prototype contains seeded rolling terrain, terrain collision, a lake, a winding river mesh, MultiMesh vegetation/rocks, procedural sky and a free-look camera. The previous 2D world has been isolated under `legacy_2d/`.
 - Continue with touch camera controls, water/foliage refinement, biome transitions, terrain chunking and performance profiling.
 - Add one modular building and one rigged character.
 - Test picking, navigation, shadows, material complexity, visibility and LOD.
@@ -133,8 +133,8 @@ The feasible route is a sequence of small, measurable milestones. A polished con
 
 ## 8. Immediate next tasks
 
-1. Re-run and verify CI after the recent Godot 4.7 typing fixes and 3D prototype changes.
-2. Validate the isolated environment scene in Godot 4.7; no runtime or device validation is claimed yet.
-3. Add touch camera controls and refine the river, lake, ground cover and tree silhouettes.
-4. Add one original modular building and a rigged character to establish visual scale.
+1. Run the full Godot 4.7 CI workflow against the new 3D startup scene and fix every parser/runtime error.
+2. Validate the active 3D environment in the editor; no Android or device validation is claimed yet.
+3. Extract renderer-independent simulation data from the archived 2D world and villager code.
+4. Add one original modular building and one 3D inhabitant representation connected to existing settlement data.
 5. Profile the same benchmark on representative Android and PC hardware before selecting the production renderer.

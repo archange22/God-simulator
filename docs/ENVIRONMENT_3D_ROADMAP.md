@@ -10,12 +10,12 @@
 
 One month is not a realistic commitment for completing every production-quality 3D asset, every biome, a continent-scale world, every character animation and final Android/PC optimization. The achievable target is to turn the isolated environment blockout into a small, coherent and testable 3D vertical slice. Continue polishing after that only while the project has not crossed the agreed quality and validation gates.
 
-The existing 2D main scene and simulation systems remain recoverable and must not be removed merely to make the project appear fully 3D.
+The former 2D main scene and pixel-art generators are now isolated under `legacy_2d/`. The default startup is 3D, but simulation systems remain transitional and are not yet fully connected to 3D inhabitants, buildings or navigation. Do not delete legacy logic until equivalent 3D features pass acceptance tests.
 
 ## Work sequence
 
 ### Stage 1 — Environment foundation
-- Validate the isolated scene in Godot 4.7.
+- Validate the active 3D startup scene in Godot 4.7.
 - Refine terrain shape, river channel, lake shoreline and ground colour variation.
 - Improve tree silhouettes, grass, shrubs, reeds and rock placement.
 - Check terrain collision and camera navigation.

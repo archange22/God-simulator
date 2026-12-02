@@ -338,48 +338,23 @@ Knowledge may spread through trade, migration, education, diplomacy, conquest or
 The project takes broad thematic inspiration from fantasy civilization-building, including the premise of a deity guiding autonomous peoples. All storylines, characters, names, cultures, events, mechanics and assets developed for Lost World should be original. Inspiration is not a request to copy a webtoon, novel, character, scene or exact plot.
 
 
-## Current milestone — First continent and four peoples
+## Current milestone — 3D world bootstrap
 
-The main scene now shows a large section of a continental mainland. The mapped world is 4800×3000 logical world units: the western coastline is visible, while land continues beyond the northern, eastern and southern map edges. It is not a closed island surrounded by water. The 960×540 viewport explores this larger territory through a movable, zoomable camera.
+The project now launches directly into a genuine 3D environment through `scenes/world/world_3d.tscn`. The active scene uses the Godot 4.7 Compatibility renderer and builds a seeded natural landscape at runtime.
 
-Current scene features:
-- Large mainland map, twice as wide and twice as tall as the previous map
-- Irregular western coastline with bays and headlands; the land continues beyond the other map edges
-- Expanded regions: western forests, central plains, northern mountain chains, southern wetlands, eastern forests and far-eastern drylands
-- Multiple lakes, two long rivers, extended mountain chains, large forest clusters, grasslands and scattered rocks
-- Small offshore islands along the western coast
-- Camera exploration by dragging on touchscreens or with the mouse
-- Zoom by mouse wheel and supported magnify gestures
-- Camera bounds that keep the player inside the world
-- Fixed resource HUD that remains on screen while the map moves
-- Landscape-first logical viewport and mobile landscape orientation
-- Seven named inhabitants: humans, elves, orcs and a goblin
-- Inhabitants start in separate regions instead of being clustered together
-- Individual curiosity, sociability and courage traits, hunger, fatigue, goals and short memories
-- Autonomous wandering constrained to each people's home region
-- Four cultural identities with different values, village names, house palettes and professions
-- Four settlements distributed across the continent
-- Village resource stocks for food, wood, materials and crafted goods
-- Profession-based resource production and periodic food consumption
-- Autonomous house construction when a village has a builder and enough resources
-- Friendships and rivalries that can change when inhabitants meet
-- A short founding chronicle
-- Four distinct pixel-art tree silhouettes (broadleaf, conifer, rounded and bright woodland), layered foliage palettes, ground shadows and subtle sway
-- More detailed top-down character sprites with race-specific silhouettes and simple walk-cycle animation
-- Four race-specific village architectures: human timber cottages, elven leaf-roof homes, orc stone houses and goblin patched burrows
-- Distinct communal village details: human crop beds, elven herb gardens, orc stone-working yards and goblin mushroom plots
-- Small paths connecting homes to each settlement's central square
-- Off-screen culling for decorations, mountains and inhabitants to reduce unnecessary drawing work
-- Fixed 0.10-second simulation steps, capped catch-up after frame stalls, and rendering targeted at 30 updates per second
-- Villagers retain a facing direction and stop their walk-cycle when standing still
-- Integer stretch scaling and nearest-neighbor texture filtering for sharper pixel-art presentation
-- Distant birds, animated coastal foam and moving water highlights
-- Generated looping ambience; no external audio files or network access required
-- Decorations generated once from a fixed seed
+Current 3D entry-point features:
+- Procedural rolling terrain with vertex-colour variation and trimesh collision.
+- A lake basin and a winding river surface.
+- Batched 3D trees, layered canopies, grass, shrubs, reeds and rocks.
+- Procedural sky, ambient lighting and directional sunlight with shadows.
+- A 3D exploration camera with keyboard/mouse controls and Android touch gestures.
+- The former 2D main scene, drawing script and pixel-art atlases are isolated under `legacy_2d/`; they are not loaded by the default startup scene.
+
+Important limitation: the active 3D scene is an environment blockout. The older population, family, profession, economy and settlement systems are not yet fully connected to 3D characters, buildings, navigation or inspection. The project is therefore running in 3D, but it is not yet a complete playable 3D civilization simulator.
 
 ## Current prototype and design direction
 
-The current implementation described below is an early 2D pixel-art prototype. It is not yet the target full 3D renderer. The existing simulation and gameplay work should be audited before deciding which systems can be retained, adapted or replaced.
+The active startup scene is now 3D. The detailed 2D rendering descriptions further below are retained as historical implementation notes for the archived prototype. Existing simulation code is transitional: it must be separated from 2D presentation and integrated into the 3D world before those features can be considered available in the active build.
 
 
 Lost World takes broad inspiration from fantasy civilization-building: a player acting as a distant deity, peoples with distinct cultures, faith as a resource, influential mortal leaders, and societies that develop through their own decisions. The setting, characters, names, events, mechanics and visual identity remain original; this project does not reproduce the webtoon.
@@ -399,7 +374,7 @@ Planned systems:
 3. In Godot, import the extracted folder containing `project.godot`.
 4. Open the project and run the main scene.
 
-The main scene is `scenes/world/world.tscn`.
+The default main scene is `scenes/world/world_3d.tscn`. The former 2D scene is archived at `legacy_2d/scenes/world/world_2d.tscn`.
 
 ## Android notes
 
@@ -409,11 +384,11 @@ The main scene is `scenes/world/world.tscn`.
 - The Compatibility renderer is selected for broad device support.
 - Ambient audio is generated in GDScript at runtime.
 - This repository contains source code, not a signed Android APK.
-- The pixel-art rendering and culling changes need a fresh Godot 4.7 run and real-device performance check. Integer scaling can add unused screen space on displays whose resolution is not an exact multiple of the logical viewport.
+- The active 3D environment still requires a Godot 4.7 runtime check and real Android-device performance measurements. The Compatibility renderer is retained until hardware comparisons justify a change.
 
-## Prototype feature roadmap (existing 2D branch)
+## Archived 2D prototype feature roadmap (reference only)
 
-The following list records the earlier prototype sequence; it does not supersede the target roadmap above:
+The following list and the historical implementation notes below describe the archived 2D prototype, not the current 3D startup build. They are retained as a feature reference while equivalent 3D presentation and integration are developed:
 1. Large continent, four regions, first inhabitants and village economies
 2. Staged construction sites with visible progress, scaffolding and material placement
 3. Deeper production chains, carts, inter-village logistics and resource balancing
@@ -425,16 +400,16 @@ The following list records the earlier prototype sequence; it does not supersede
 The initial prototype is offline-first and uses no paid API.
 
 
-## Pixel-art character atlas
+## Archived pixel-art character atlas
 
-The current world renderer generates a compact RGBA pixel-art atlas at runtime for the four founding races. Each race has four facing directions and two frames. Villagers switch direction from their movement vector and animate while walking or working. The atlas is generated in memory, so no external image download or import step is required.
+The archived 2D world renderer generated a compact RGBA pixel-art atlas at runtime for the four founding races. Each race has four facing directions and two frames. Villagers switch direction from their movement vector and animate while walking or working. The atlas is generated in memory, so no external image download or import step is required.
 
 This is an initial character-rendering milestone, not final production art. The next visual milestones are richer race-specific silhouettes, proper terrain autotiles, and building/environment sprite atlases. Validate the rendering in Godot 4.7 on Android and desktop before treating the change as runtime-verified.
 
 
-## Pixel-art terrain tiles
+## Archived pixel-art terrain tiles
 
-The continent renderer now builds a compact four-biome tile atlas in memory (grassland, forest floor, sand and marsh). It paints a 32-pixel grid only for cells inside the mainland and within the camera's visible rectangle. Biome labels, rivers, lakes, vegetation, settlements and inhabitants are drawn afterward so they remain visible above the ground layer.
+The archived 2D continent renderer built a compact four-biome tile atlas in memory (grassland, forest floor, sand and marsh). It paints a 32-pixel grid only for cells inside the mainland and within the camera's visible rectangle. Biome labels, rivers, lakes, vegetation, settlements and inhabitants are drawn afterward so they remain visible above the ground layer.
 
 This is a first tiled-surface pass, not yet a full TileMapLayer/autotile editor workflow. Each biome now has four deterministic tile variants selected from world coordinates, reducing obvious repeated patterns without introducing random changes between redraws. A first sandy shoreline transition is now selected for tiles close to ocean or lake water; more detailed coast shapes, riverbank blending and terrain editing remain future work. Runtime validation in Godot 4.7 is still required, especially on Android.
 
@@ -542,7 +517,7 @@ Cette simulation reste simplifiée : elle ne modélise pas le genre, les inventa
 
 ## Cérémonies de mariage visibles
 
-Lorsqu'un couple se forme, le monde affiche temporairement le lieu de l'événement avec une petite arche fleurie, deux alliances dorées, un cœur pixelisé animé et une inscription. Les effets sont dessinés uniquement pendant l'événement et disparaissent ensuite ; ils ne créent pas de nœuds permanents dans la scène. Cette première version reste légère pour limiter le coût sur Android. Les déplacements des invités, une cérémonie avec plusieurs étapes et des maisons familiales personnalisées restent à développer. Validation Godot 4.7 et tests sur appareil toujours requis.
+Dans l'ancien rendu 2D archivé, lorsqu'un couple se formait, le monde affichait temporairement le lieu de l'événement avec une petite arche fleurie, deux alliances dorées, un cœur pixelisé animé et une inscription. Les effets sont dessinés uniquement pendant l'événement et disparaissent ensuite ; ils ne créent pas de nœuds permanents dans la scène. Cette première version reste légère pour limiter le coût sur Android. Les déplacements des invités, une cérémonie avec plusieurs étapes et des maisons familiales personnalisées restent à développer. Validation Godot 4.7 et tests sur appareil toujours requis.
 
 
 ## Décès naturels, successions et dynasties
@@ -558,7 +533,7 @@ Les décès sont actuellement limités à la fin de la durée de vie naturelle. 
 
 ## First 3D environment prototype
 
-The isolated Godot 3D scene is at `scenes/world/environment_3d_prototype.tscn`, driven by `scripts/world/environment_3d_prototype.gd`. Its purpose is to validate the first natural environment before it replaces any part of the existing game.
+The active 3D startup scene is `scenes/world/world_3d.tscn`, driven by `scripts/world/environment_3d_prototype.gd`. The lower-level environment prototype scene remains available at `scenes/world/environment_3d_prototype.tscn` for direct inspection.
 
 Current technical blockout:
 - Seeded rolling terrain with vertex-colour variation and a generated trimesh collision body.
@@ -568,7 +543,7 @@ Current technical blockout:
 - Procedural sky, ambient light and directional sunlight with shadows.
 - A free-look camera with keyboard movement, right-mouse rotation and mouse-wheel zoom.
 
-To inspect it in Godot 4.7, open the project, open `scenes/world/environment_3d_prototype.tscn`, then run the current scene (F6). On PC, use WASD/arrows to move, right-click drag to rotate, and the wheel to zoom. On Android, one-finger drag rotates; two-finger pinch zooms and two-finger drag pans. The existing 2D main scene remains unchanged; this prototype is intentionally not wired into the game's startup scene yet.
+To inspect the active game, open the project in Godot 4.7 and run the project (F6 on the active scene also works). On PC, use WASD/arrows to move, right-click drag to rotate, and the wheel to zoom. On Android, one-finger drag rotates; two-finger pinch zooms and two-finger drag pans. The archived 2D prototype can be opened separately at `legacy_2d/scenes/world/world_2d.tscn`; it is not the default startup scene and its features have not yet been migrated to 3D.
 
 The approved visual direction is **original anime semi-realistic 3D**. See [the visual style guide](docs/VISUAL_STYLE_GUIDE.md) and [the one-month environment vertical-slice roadmap](docs/ENVIRONMENT_3D_ROADMAP.md). The current scene still uses primitive placeholder meshes and is not yet representative of final art quality.
 
