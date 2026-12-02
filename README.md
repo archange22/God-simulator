@@ -558,15 +558,17 @@ Les décès sont actuellement limités à la fin de la durée de vie naturelle. 
 
 ## First 3D environment prototype
 
-An isolated Godot 3D scene has been added at `scenes/world/environment_3d_prototype.tscn`, driven by `scripts/world/environment_3d_prototype.gd`. It is a technical blockout for the first natural environment, not the final art pass.
+The isolated Godot 3D scene is at `scenes/world/environment_3d_prototype.tscn`, driven by `scripts/world/environment_3d_prototype.gd`. Its purpose is to validate the first natural environment before it replaces any part of the existing game.
 
-Current prototype contents:
-- Seeded procedural rolling terrain with vertex-colour variation.
-- A small lake basin and a water surface.
-- Instanced low-cost tree and rock meshes.
+Current technical blockout:
+- Seeded rolling terrain with vertex-colour variation and a generated trimesh collision body.
+- A lake and a winding river ribbon carved into the terrain profile.
+- Repeated tree trunks, canopies, grass and rocks rendered with MultiMesh batches.
 - Procedural sky, ambient light and directional sunlight with shadows.
 - A free-look camera with keyboard movement, right-mouse rotation and mouse-wheel zoom.
 
 To inspect it in Godot 4.7, open the project, open `scenes/world/environment_3d_prototype.tscn`, then run the current scene (F6). The existing 2D main scene remains unchanged; this prototype is intentionally not wired into the game's startup scene yet.
 
-Known limitations of this first pass: no river, terrain collision/navigation, mobile touch camera controls, detailed anime-style assets, biome transitions, chunk streaming, or device performance validation. These are subsequent tasks. No Godot runtime test has been performed as part of this repository change.
+The approved visual direction is **original anime semi-realistic 3D**. See [the visual style guide](docs/VISUAL_STYLE_GUIDE.md). The current scene still uses primitive placeholder meshes and is not yet representative of final art quality.
+
+Still outstanding: mobile touch camera controls, detailed foliage and water materials, biome transitions, terrain chunking/streaming, navigation, modular buildings, character integration, and measured Android/PC performance. The script has been updated on GitHub, but a Godot runtime test has not been run in this environment.
