@@ -32,6 +32,9 @@ var camera_yaw := 0.0
 var camera_pitch := -0.62
 var dragging_camera := false
 var last_mouse_position := Vector2.ZERO
+var touch_positions: Dictionary = {}
+var last_touch_pinch_distance := 0.0
+var last_touch_centroid := Vector2.ZERO
 var random := RandomNumberGenerator.new()
 
 
@@ -468,7 +471,47 @@ func _update_camera_controls(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			touch_positions[touch.index] = touch.position
+			_reset_touch_gesture_baseline()
+		else:
+			touch_positions.erase(touch.index)
+			_reset_touch_gesture_baseline()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if not touch_positions.has(drag.index):
+			return
+		touch_positions[drag.index] = drag.position
+		if touch_positions.size() == 1:
+			camera_yaw -= drag.relative.x * 0.006
+			camera_pitch = clampf(camera_pitch - drag.relative.y * 0.004, -1.05, -0.25)
+			_update_camera_transform()
+		elif touch_positions.size() >= 2:
+			var positions: Array = touch_positions.values()
+			var first_position: Vector2 = positions[0]
+			var second_position: Vector2 = positions[1]
+			var pinch_distance := first_position.distance_to(second_position)
+			var centroid := (first_position + second_position) * 0.5
+			if last_touch_pinch_distance > 0.0:
+				camera_distance = clampf(
+					camera_distance - (pinch_distance - last_touch_pinch_distance) * 0.035,
+					14.0,
+					78.0
+				)
+				var pan_delta := centroid - last_touch_centroid
+				var camera_right := camera.global_transform.basis.x
+				var camera_forward := -camera.global_transform.basis.z
+				var ground_forward := Vector3(camera_forward.x, 0.0, camera_forward.z).normalized()
+				camera_pivot -= camera_right * pan_delta.x * camera_distance * 0.0015
+				camera_pivot += ground_forward * pan_delta.y * camera_distance * 0.0015
+			last_touch_pinch_distance = pinch_distance
+			last_touch_centroid = centroid
+			_update_camera_transform()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
 		var mouse_button := event as InputEventMouseButton
 		if mouse_button.button_index == MOUSE_BUTTON_RIGHT:
 			dragging_camera = mouse_button.pressed
@@ -486,3 +529,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera_yaw -= difference.x * 0.006
 		camera_pitch = clampf(camera_pitch - difference.y * 0.004, -1.05, -0.25)
 		_update_camera_transform()
+
+
+
+func _reset_touch_gesture_baseline() -> void:
+	if touch_positions.size() >= 2:
+		var positions: Array = touch_positions.values()
+		var first_position: Vector2 = positions[0]
+		var second_position: Vector2 = positions[1]
+		last_touch_pinch_distance = first_position.distance_to(second_position)
+		last_touch_centroid = (first_position + second_position) * 0.5
+	else:
+		last_touch_pinch_distance = 0.0
+		last_touch_centroid = Vector2.ZERO
