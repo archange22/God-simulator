@@ -10,7 +10,7 @@ const TREE_COUNT := 145
 const GRASS_COUNT := 1100
 const ROCK_COUNT := 38
 const RIVER_WIDTH := 2.15
-const RIVER_POINTS := PackedVector2Array([
+var river_path_points := PackedVector2Array([
 	Vector2(-38.0, 34.0),
 	Vector2(-31.0, 25.0),
 	Vector2(-25.0, 17.0),
@@ -94,9 +94,9 @@ func _create_lighting() -> void:
 
 func _distance_to_river(point: Vector2) -> float:
 	var nearest_squared := INF
-	for index in range(RIVER_POINTS.size() - 1):
-		var start: Vector2 = RIVER_POINTS[index]
-		var finish: Vector2 = RIVER_POINTS[index + 1]
+	for index in range(river_path_points.size() - 1):
+		var start: Vector2 = river_path_points[index]
+		var finish: Vector2 = river_path_points[index + 1]
 		var segment := finish - start
 		var segment_length_squared := segment.length_squared()
 		if segment_length_squared <= 0.0001:
@@ -205,13 +205,13 @@ func _create_water() -> void:
 
 func _create_river(water_material: StandardMaterial3D) -> void:
 	var river_points: Array[Vector2] = []
-	for segment_index in range(RIVER_POINTS.size() - 1):
-		var start: Vector2 = RIVER_POINTS[segment_index]
-		var finish: Vector2 = RIVER_POINTS[segment_index + 1]
+	for segment_index in range(river_path_points.size() - 1):
+		var start: Vector2 = river_path_points[segment_index]
+		var finish: Vector2 = river_path_points[segment_index + 1]
 		for sample_index in range(6):
 			var amount := float(sample_index) / 6.0
 			river_points.append(start.lerp(finish, amount))
-	river_points.append(RIVER_POINTS[RIVER_POINTS.size() - 1])
+	river_points.append(river_path_points[river_path_points.size() - 1])
 
 	var river_surface := SurfaceTool.new()
 	river_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -477,9 +477,9 @@ func _create_reeds() -> void:
 	var colors: Array[Color] = []
 
 	for clump_index in range(28):
-		var segment_index := random.randi_range(0, RIVER_POINTS.size() - 2)
-		var start: Vector2 = RIVER_POINTS[segment_index]
-		var finish: Vector2 = RIVER_POINTS[segment_index + 1]
+		var segment_index := random.randi_range(0, river_path_points.size() - 2)
+		var start: Vector2 = river_path_points[segment_index]
+		var finish: Vector2 = river_path_points[segment_index + 1]
 		var tangent := (finish - start).normalized()
 		var bank_direction := Vector2(-tangent.y, tangent.x)
 		var center := start.lerp(finish, random.randf_range(0.12, 0.88))
