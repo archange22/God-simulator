@@ -26,6 +26,7 @@ var _right_arm: MeshInstance3D
 var _left_leg: MeshInstance3D
 var _right_leg: MeshInstance3D
 var _head: MeshInstance3D
+var _is_walking := false
 
 
 func configure(world: Node3D, agent_id: int, spawn_position: Vector3, seed_value: int) -> void:
@@ -46,6 +47,7 @@ func _process(delta: float) -> void:
 	_memory_timer += delta
 
 	_update_exploration(delta)
+	_animate_walking(_is_walking)
 
 	if _observation_timer >= 0.35:
 		_observation_timer = 0.0
@@ -61,6 +63,7 @@ func get_known_discoveries() -> Dictionary:
 
 
 func _update_exploration(delta: float) -> void:
+	_is_walking = false
 	var horizontal_target := Vector2(_target.x, _target.z)
 	var current_position := Vector2(global_position.x, global_position.z)
 	var difference := horizontal_target - current_position
@@ -82,7 +85,7 @@ func _update_exploration(delta: float) -> void:
 
 	var facing_angle := atan2(-direction_2d.x, -direction_2d.y)
 	rotation.y = lerp_angle(rotation.y, facing_angle, clampf(delta * 6.0, 0.0, 1.0))
-	_animate_walking(true)
+	_is_walking = true
 
 
 func _choose_new_destination() -> void:
@@ -250,11 +253,18 @@ func _animate_walking(is_walking: bool) -> void:
 	if _visual_root == null:
 		return
 
-	var amount := 0.42 if is_walking else 0.035
 	var phase := _elapsed * 8.0 + float(_agent_id) * 0.8
-	_left_arm.rotation.x = sin(phase) * amount
-	_right_arm.rotation.x = -sin(phase) * amount
-	_left_leg.rotation.x = -sin(phase) * amount * 0.72
-	_right_leg.rotation.x = sin(phase) * amount * 0.72
+	var arm_swing := 0.42 if is_walking else 0.025
+	var leg_swing := arm_swing * 0.72
+	_left_arm.rotation.x = sin(phase) * arm_swing
+	_right_arm.rotation.x = -sin(phase) * arm_swing
+	_left_leg.rotation.x = -sin(phase) * leg_swing
+	_right_leg.rotation.x = sin(phase) * leg_swing
 	_head.rotation.y = sin(_elapsed * 0.8 + float(_agent_id)) * 0.10
-	_visual_root.position.y = absf(sin(phase * 2.0)) * 0.025 if is_walking else 0.0
+	_head.rotation.x = sin(_elapsed * 1.35 + float(_agent_id) * 0.7) * 0.035
+	if is_walking:
+		_visual_root.position.y = absf(sin(phase * 2.0)) * 0.025
+		_visual_root.rotation.z = sin(phase) * 0.018
+	else:
+		_visual_root.position.y = sin(_elapsed * 2.1 + float(_agent_id)) * 0.012
+		_visual_root.rotation.z = 0.0
