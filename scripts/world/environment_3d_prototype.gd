@@ -313,13 +313,17 @@ func _create_vegetation() -> void:
 			Color(0.47, 0.66, 0.33),
 			Color(0.64, 0.79, 0.44)
 		]
+		# A subtle per-tree palette shift breaks up repeated canopy colors without
+		# adding materials, meshes, draw calls or per-frame work.
+		var palette_shift := random.randf_range(-0.12, 0.12)
+		var palette_target := Color(0.30, 0.46, 0.25) if palette_shift < 0.0 else Color(0.76, 0.79, 0.48)
 		for cluster_index in range(3):
 			var offset: Vector3 = cluster_offsets[cluster_index]
 			var local_scale: Vector3 = cluster_scales[cluster_index] * scale_factor
 			var cluster_basis := Basis(Vector3.UP, yaw + float(cluster_index) * 0.8).scaled(local_scale)
 			var cluster_position := Vector3(x, height, z) + Basis(Vector3.UP, yaw) * (offset * scale_factor)
 			crown_transforms.append(Transform3D(cluster_basis, cluster_position))
-			crown_colors.append(cluster_colors[cluster_index])
+			crown_colors.append(cluster_colors[cluster_index].lerp(palette_target, absf(palette_shift)))
 		placed += 1
 
 	trunk_multimesh.instance_count = placed
