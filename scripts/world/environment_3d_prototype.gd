@@ -523,14 +523,17 @@ func _create_rocks() -> void:
 	rock_mesh.radial_segments = 8
 	rock_mesh.rings = 5
 	var rock_material := StandardMaterial3D.new()
-	rock_material.albedo_color = Color(0.39, 0.39, 0.36)
+	rock_material.albedo_color = Color.WHITE
+	rock_material.vertex_color_use_as_albedo = true
 	rock_material.roughness = 1.0
 	rock_mesh.material = rock_material
 
 	var rock_multimesh := MultiMesh.new()
 	rock_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	rock_multimesh.use_colors = true
 	rock_multimesh.mesh = rock_mesh
 	var rock_transforms: Array[Transform3D] = []
+	var rock_colors: Array[Color] = []
 	var placed := 0
 	var attempts := 0
 	while placed < ROCK_COUNT and attempts < ROCK_COUNT * 5:
@@ -550,11 +553,19 @@ func _create_rocks() -> void:
 		var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
 		basis = basis.scaled(rock_scale)
 		rock_transforms.append(Transform3D(basis, Vector3(x, _height_at(x, z) + 0.35, z)))
+		var palette_roll := random.randf()
+		var rock_color := Color(0.48, 0.47, 0.43)
+		if palette_roll < 0.24:
+			rock_color = Color(0.37, 0.40, 0.40)
+		elif palette_roll > 0.78:
+			rock_color = Color(0.55, 0.51, 0.44)
+		rock_colors.append(rock_color)
 		placed += 1
 
 	rock_multimesh.instance_count = placed
 	for index in range(placed):
 		rock_multimesh.set_instance_transform(index, rock_transforms[index])
+		rock_multimesh.set_instance_color(index, rock_colors[index])
 
 	var rocks := MultiMeshInstance3D.new()
 	rocks.name = "Rocks"
