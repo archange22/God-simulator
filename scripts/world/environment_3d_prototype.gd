@@ -581,6 +581,13 @@ func _create_camera() -> void:
 	_update_camera_transform()
 
 
+func _clamp_camera_pivot() -> void:
+	# Keep keyboard and touch panning inside the generated terrain footprint.
+	var limit := TERRAIN_SIZE * 0.5 - 4.0
+	camera_pivot.x = clampf(camera_pivot.x, -limit, limit)
+	camera_pivot.z = clampf(camera_pivot.z, -limit, limit)
+
+
 func _update_camera_transform() -> void:
 	var horizontal_distance := camera_distance * cos(camera_pitch)
 	var offset := Vector3(
@@ -605,6 +612,7 @@ func _update_camera_controls(delta: float) -> void:
 	if movement.length_squared() > 0.0:
 		var basis := Basis(Vector3.UP, camera_yaw)
 		camera_pivot += basis * movement.normalized() * delta * camera_distance * 0.65
+		_clamp_camera_pivot()
 		_update_camera_transform()
 
 
@@ -645,6 +653,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var ground_forward := Vector3(camera_forward.x, 0.0, camera_forward.z).normalized()
 				camera_pivot -= camera_right * pan_delta.x * camera_distance * 0.0015
 				camera_pivot += ground_forward * pan_delta.y * camera_distance * 0.0015
+				_clamp_camera_pivot()
 			last_touch_pinch_distance = pinch_distance
 			last_touch_centroid = centroid
 			_update_camera_transform()
