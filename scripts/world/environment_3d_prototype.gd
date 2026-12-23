@@ -572,6 +572,19 @@ func _create_rocks() -> void:
 	rocks.multimesh = rock_multimesh
 	add_child(rocks)
 
+	# Keep rock rendering batched while giving explorers solid obstacles.
+	# One shared convex resource is reused by every collision node.
+	var rock_shape := rock_mesh.create_convex_shape(true, true)
+	var rock_collision_body := StaticBody3D.new()
+	rock_collision_body.name = "RockCollisions"
+	for index in range(placed):
+		var rock_collision := CollisionShape3D.new()
+		rock_collision.name = "RockCollision_%02d" % index
+		rock_collision.shape = rock_shape
+		rock_collision.transform = rock_transforms[index]
+		rock_collision_body.add_child(rock_collision)
+	add_child(rock_collision_body)
+
 func _create_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "EnvironmentCamera"
